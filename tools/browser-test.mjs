@@ -12,5 +12,12 @@ console.log(name,'checking gallery');await page.goto(origin+'/album/covers/');aw
 await page.goto(origin+'/about/');assert(await page.locator('#about-page .author-content-item.skills').count()===1);assert.equal(await page.locator('#about-page .personalities').count(),0);
 await page.goto(origin+'/toolbox/');assert.equal(await page.locator('#equipment .equipment-item-content-item').count(),3);
 await page.goto(origin+'/posts/publishing/');await page.locator('.katex').waitFor({state:'attached'});await page.locator('.mermaid-wrap svg').waitFor({state:'attached',timeout:13000});assert(await page.locator('#qrcode img,#qrcode canvas').count()>0);
+// Check actual theme shell and data contract without touching any public discussion.
+await page.goto(origin+'/comments/');await page.locator('#post-comment .comment-headline').waitFor();
+assert(await page.locator('#post-comment .giscus-links a').count()===2);
+const giscusShell=await page.locator('#post-comment').evaluate(e=>{const r=e.getBoundingClientRect();const c=getComputedStyle(e);return {left:r.left,right:innerWidth-r.right,radius:parseFloat(c.borderRadius),padding:parseFloat(c.paddingLeft)};});
+assert(giscusShell.left>=8&&giscusShell.right>=8&&giscusShell.radius>=12&&giscusShell.padding>=12,name+' comment panel: '+JSON.stringify(giscusShell));
+const script=page.locator('#giscus-wrap script[data-repo]');
+await script.waitFor({state:'attached'});assert.equal(await script.getAttribute('data-mapping'),'pathname');assert.equal(await script.getAttribute('data-reactions-enabled'),'1');assert.match(await script.getAttribute('data-theme'),/giscus-anzhiyu-(light|dark)\.css$/);
 await page.goto(origin+'/projects/jmora/');assert(await page.getByRole('link',{name:'正式发布记录'}).getAttribute('href')==='https://github.com/DearLicy/JMora/releases');assert.deepEqual([...new Set(bad)],[],name+' console or resource failure');console.log(name,'OK: carousel, short notes, menu, theme cards, search, article, project, gallery, KaTeX, Mermaid and QR code');await page.close();}}
 finally{await browser.close();await new Promise(r=>server.close(r));}

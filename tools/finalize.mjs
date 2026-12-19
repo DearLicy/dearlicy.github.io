@@ -33,7 +33,13 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   $('.post-copyright-info').html('本站文章的作者与原文链接以本页标注为准。转用前请查看 <a href="/privacy/">站点说明</a>。');
   // Null upstream image fallback is sometimes rendered as href="undefined" in catalog pages.
   $('link:not([href]),link[href=undefined]').remove();
-  if(file.startsWith('posts/')){const discussionTerm=file.replace(/\/index\.html$/,'');const url='https://github.com/DearLicy/dearlicy.github.io/discussions';const nav=$('<aside class="site-discuss" aria-label="本文讨论"></aside>');nav.append($('<strong>').text('读完这篇文章？'));nav.append($('<p>').text('使用 GitHub 账号参与留言、回复或订阅通知。'));nav.append($('<a>').attr('href',url+'?discussions_q='+encodeURIComponent('in:title '+discussionTerm)).text('在 GitHub 查看本文讨论'));nav.append(' · ');nav.append($('<a>').attr('href',url).text('浏览全部讨论'));$('#article-container').after(nav);}
+  if($('#giscus-wrap').length){
+    const url='https://github.com/DearLicy/dearlicy.github.io/discussions';
+    const term=file.replace(/index\.html$/,'');
+    const links=$('#post-comment .comment-randomInfo').addClass('giscus-links').empty();
+    links.append($('<a>').attr({href:url+'?discussions_q='+encodeURIComponent('in:title "'+term+'"'),title:'到 GitHub 查看这个页面的讨论'}).text('GitHub 讨论'));
+    links.append($('<a>').attr('href','/privacy/').text('隐私'));
+  }
   fs.writeFileSync(dest(file),$.html());
 }
 const main=fs.readFileSync(dest('js/main.js'),'utf8');

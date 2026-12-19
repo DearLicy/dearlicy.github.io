@@ -1,0 +1,158 @@
+/*! MIT License
+ * Copyright (c) 2018 GitHub Inc.
+ * https://github.com/primer/primitives/blob/main/LICENSE
+ */
+
+main {
+  --color-prettylights-syntax-comment: #6e7781;
+  --color-prettylights-syntax-constant: #0550ae;
+  --color-prettylights-syntax-entity: #8250df;
+  --color-prettylights-syntax-storage-modifier-import: #24292f;
+  --color-prettylights-syntax-entity-tag: #116329;
+  --color-prettylights-syntax-keyword: #cf222e;
+  --color-prettylights-syntax-string: #0a3069;
+  --color-prettylights-syntax-variable: #953800;
+  --color-prettylights-syntax-brackethighlighter-unmatched: #82071e;
+  --color-prettylights-syntax-invalid-illegal-text: #f6f8fa;
+  --color-prettylights-syntax-invalid-illegal-bg: #82071e;
+  --color-prettylights-syntax-carriage-return-text: #f6f8fa;
+  --color-prettylights-syntax-carriage-return-bg: #cf222e;
+  --color-prettylights-syntax-string-regexp: #116329;
+  --color-prettylights-syntax-markup-list: #3b2300;
+  --color-prettylights-syntax-markup-heading: #0550ae;
+  --color-prettylights-syntax-markup-italic: #24292f;
+  --color-prettylights-syntax-markup-bold: #24292f;
+  --color-prettylights-syntax-markup-deleted-text: #82071e;
+  --color-prettylights-syntax-markup-deleted-bg: #ffebe9;
+  --color-prettylights-syntax-markup-inserted-text: #116329;
+  --color-prettylights-syntax-markup-inserted-bg: #dafbe1;
+  --color-prettylights-syntax-markup-changed-text: #953800;
+  --color-prettylights-syntax-markup-changed-bg: #ffd8b5;
+  --color-prettylights-syntax-markup-ignored-text: #eaeef2;
+  --color-prettylights-syntax-markup-ignored-bg: #0550ae;
+  --color-prettylights-syntax-meta-diff-range: #8250df;
+  --color-prettylights-syntax-brackethighlighter-angle: #57606a;
+  --color-prettylights-syntax-sublimelinter-gutter-mark: #8c959f;
+  --color-prettylights-syntax-constant-other-reference-link: #0a3069;
+  --color-btn-text: #363636;
+  --color-btn-bg: #f7f7f9;
+  --color-btn-border: #e3e8f7;
+  --color-btn-shadow: none;
+  --color-btn-inset-shadow: none;
+  --color-btn-hover-bg: #edf0f7;
+  --color-btn-hover-border: #d9dfed;
+  --color-btn-active-bg: #edf0f7;
+  --color-btn-active-border: #d9dfed;
+  --color-btn-selected-bg: #e9edff;
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: #425aef;
+  --color-btn-primary-border: #425aef;
+  --color-btn-primary-shadow: none;
+  --color-btn-primary-inset-shadow: none;
+  --color-btn-primary-hover-bg: #3146d2;
+  --color-btn-primary-hover-border: #3146d2;
+  --color-btn-primary-selected-bg: #3146d2;
+  --color-btn-primary-selected-shadow: none;
+  --color-btn-primary-disabled-text: #565866;
+  --color-btn-primary-disabled-bg: #e9edff;
+  --color-btn-primary-disabled-border: #e3e8f7;
+  --color-action-list-item-default-hover-bg: rgb(208 215 222 / 32%);
+  --color-segmented-control-bg: #f7f7f9;
+  --color-segmented-control-button-bg: #ffffff;
+  --color-segmented-control-button-selected-border: #8c959f;
+  --color-fg-default: #363636;
+  --color-fg-muted: #565866;
+  --color-fg-subtle: #696b78;
+  --color-canvas-default: transparent;
+  --color-canvas-overlay: #ffffff;
+  --color-canvas-inset: #f7f7f9;
+  --color-canvas-subtle: #f7f7f9;
+  --color-border-default: #e3e8f7;
+  --color-border-muted: #e3e8f7;
+  --color-neutral-muted: rgb(175 184 193 / 20%);
+  --color-accent-fg: #374bdb;
+  --color-accent-emphasis: #425aef;
+  --color-accent-muted: #d9dfed;
+  --color-accent-subtle: #e9edff;
+  --color-success-fg: #1a7f37;
+  --color-attention-fg: #9a6700;
+  --color-attention-muted: rgb(212 167 44 / 40%);
+  --color-attention-subtle: #fff8c5;
+  --color-danger-fg: #d1242f;
+  --color-danger-muted: rgb(255 129 130 / 40%);
+  --color-danger-subtle: #ffebe9;
+  --color-primer-shadow-inset: inset 0 1px 0 rgb(208 215 222 / 20%);
+  --color-scale-gray-1: #eaeef2;
+  --color-scale-blue-1: #b6e3ff;
+
+  /*! Extensions from @primer/css/alerts/flash.scss */
+  --color-social-reaction-bg-hover: #edf0f7;
+  --color-social-reaction-bg-reacted-hover: #e9edff;
+}
+
+main { color-scheme: light; }
+/* AnZhiYu-inspired controls for the real Giscus widget. No interactive feature is replaced. */
+main, main .gsc-comment-box, main .gsc-comment-box textarea {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+main .gsc-main { min-width: 0; line-height: 1.55; }
+main .gsc-reactions {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-start;
+  gap: 4px 8px; padding-block: 0 6px; margin: 0 0 2px; border: 0;
+}
+main .gsc-reactions-count {
+  margin: 0 0 0 2px; padding: 0; font-size: 12px; font-weight: 500; color: var(--color-fg-muted);
+}
+main .gsc-reactions-count a { color: var(--color-fg-muted); }
+main .gsc-reactions > div { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-start; margin: 0; min-width: 0; }
+main .gsc-social-reaction-summary-item { border-radius: 99px; }
+main .gsc-header { padding: 0; margin: 0 0 9px; align-items: center; gap: 5px 9px; }
+main .gsc-left-header { flex-wrap: wrap; gap: 4px; }
+main .gsc-comments-count, main .gsc-replies-count { font-size: 13px; font-weight: 650; }
+main .gsc-comments > .gsc-comment-box, main .gsc-comment-box-is-reply {
+  overflow: clip;
+  margin-inline: 0; border: 1px solid var(--color-border-default);
+  border-radius: 15px; background: var(--color-canvas-overlay);
+  box-shadow: none;
+}
+main .gsc-comment-box-tabs {
+  background: var(--color-canvas-overlay);
+  border-color: var(--color-border-default);
+}
+main .gsc-comment-box-tabs button { font-size: 13px; border-radius: 9px 9px 0 0; font-weight: 600; }
+main .gsc-comment-box-tabs button.color-text-primary { color: var(--color-accent-fg); }
+main .gsc-comment-box-textarea, main .gsc-comment-box-preview {
+  min-height: 130px; padding: 12px;
+  font-size: 16px; line-height: 1.55;
+}
+main .gsc-comment-box-textarea, main .gsc-comment-box-textarea-extras {
+  background: var(--color-canvas-inset); border-color: var(--color-border-default);
+}
+main .gsc-comment-box-textarea:disabled { opacity: 1; }
+main .gsc-comment-box-textarea::placeholder { color: var(--color-fg-muted); }
+main .gsc-comment-box-bottom { min-width: 0; gap: 6px; flex-wrap: wrap; }
+main .gsc-comment-box .btn { border-radius: 10px; min-height: 32px; }
+main .gsc-comment-box .btn-primary {
+  border: 1px solid var(--color-accent-emphasis);
+  border-radius: 12px; background: var(--color-btn-primary-bg); color: var(--color-btn-primary-text);
+  box-shadow: none; font-weight: 650; white-space: normal;
+}
+main .gsc-comment-box .btn-primary:hover:not(:disabled) {
+  background: var(--color-btn-primary-hover-bg); border-color: var(--color-btn-primary-hover-border);
+  color: var(--color-btn-primary-text);
+}
+main .gsc-comment-box .btn-primary:disabled { border-color: var(--color-btn-primary-disabled-border); }
+main :is(a, button, textarea):focus-visible { outline: 2px solid var(--color-accent-emphasis); outline-offset: 2px; }
+main .gsc-timeline > .gsc-comment {
+  padding-block: 12px; border-top: 1px dashed var(--color-border-default);
+}
+main .gsc-comment .gsc-comment-author-avatar { border-radius: 50%; }
+main .gsc-comment-content { overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  main .gsc-comment-box .btn-primary { min-height: 40px; padding: 6px 12px; }
+  main .gsc-comment-box-tabs button { padding-inline: 11px; }
+  main .gsc-reactions { padding-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main :is(a, button, textarea) { transition: none !important; }
+}

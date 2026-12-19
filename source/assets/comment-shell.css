@@ -1,0 +1,25 @@
+/* Keep the upstream comment headline, icon and right-side comment anchor. */
+#post-comment:has(#giscus-wrap) {
+  box-sizing: border-box;
+  margin-block: 1rem;
+  padding: clamp(12px, 2.2vw, 20px);
+  background: var(--anzhiyu-card-bg);
+  border: 1px solid var(--anzhiyu-card-border);
+  border-radius: 15px;
+  min-width: 0;
+}
+#post-comment .comment-head:has(.giscus-links) { gap: 4px 10px; margin-bottom: 7px; }
+#post-comment .comment-head:has(.giscus-links) .comment-randomInfo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 10px;
+  margin-block: 0;
+  color: var(--anzhiyu-secondtext);
+}
+#post-comment .giscus-links a { margin: 0 !important; padding: 3px 0; }
+#post-comment .giscus-links a:hover { color: var(--anzhiyu-lighttext); }
+#post-comment #giscus-wrap, #post-comment .giscus { min-width: 0; }
+#post-comment iframe.giscus-frame { display: block; width: 100%; border: 0; }
+@media (max-width: 768px) {
+  #post-comment:has(#giscus-wrap) {
+    margin-inline: max(4px, env(safe-area-inset-left, 0px)) max(4px, env(safe-area-inset-right, 0px));
+  }
+}

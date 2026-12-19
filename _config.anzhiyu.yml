@@ -389,7 +389,8 @@
   "inject": {
     "head": [
       "<link rel=\"alternate\" type=\"application/atom+xml\" href=\"/atom.xml\" title=\"李初一的博客\">",
-      "<link rel=\"stylesheet\" href=\"/assets/a11y.css\">"
+      "<link rel=\"stylesheet\" href=\"/assets/a11y.css\">",
+      "<link rel=\"stylesheet\" href=\"/assets/comment-shell.css\">"
     ]
   },
   "comments": {
@@ -404,8 +405,8 @@
     "repo_id": "R_kgDOWaD1jg",
     "category_id": "DIC_kwDOWaD1js4DN4bM",
     "theme": {
-      "light": "light",
-      "dark": "dark_dimmed"
+      "light": "https://dearlicy.github.io/assets/giscus-anzhiyu-light.css",
+      "dark": "https://dearlicy.github.io/assets/giscus-anzhiyu-dark.css"
     },
     "option": {
       "data-lang": "zh-CN",
