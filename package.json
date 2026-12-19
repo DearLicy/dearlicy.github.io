@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "hexo clean && hexo generate && node tools/finalize.mjs && node tools/finish-search.mjs",
+    "build": "hexo clean && hexo generate && node tools/finalize.mjs && node tools/finish-search.mjs && node tools/home-layout.mjs",
     "preview": "hexo server",
     "check": "node tools/check.mjs",
     "test:browser": "node tools/browser-test.mjs"

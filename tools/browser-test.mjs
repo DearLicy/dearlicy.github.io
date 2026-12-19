@@ -7,7 +7,30 @@ assert(await page.locator('#bbtalk .swiper-slide').count()>=3);await page.waitFo
 await page.locator('#footer_deal').waitFor({state:'attached'});assert.equal(await page.locator('#anzhiyu-footer .footer-group').count(),4);
 if(name==='desktop'){await page.locator('.card-announcement').waitFor();assert(await page.locator('.card-recent-post a.title').count()>=3);await page.locator('#runtimeshow').waitFor({state:'attached'});await page.locator('[for="center-console"]').click();await page.locator('#card-newest-comments a[href="/comments/"]').waitFor();await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#center-console').checked);await page.keyboard.down('Shift');await page.locator('#keyboard-tips.show').waitFor();await page.keyboard.up('Shift');}
 else{await page.locator('#toggle-menu').click();await page.waitForFunction(()=>document.querySelector('#sidebar-menus')?.classList.contains('open'));await page.locator('#menu-mask').click({position:{x:30,y:30}});}
-const first=await page.locator('#swiper_container').evaluate(e=>e.swiper.realIndex);await page.waitForFunction(i=>document.querySelector('#swiper_container').swiper.realIndex!==i,first,{timeout:7500});await page.locator('#search-button > .search').click();await page.locator('#local-search-input input').fill('Dramora');const result=page.locator('#local-search-results a.search-result-title[href="/posts/dramora/"]');await result.waitFor({timeout:8000});console.log(name,'search result',await result.getAttribute('href'));await result.click();await page.waitForURL(/\/(posts|projects)\/dramora\//);if((await page.url()).includes('/projects/'))await page.getByRole('link',{name:'阅读项目手记'}).click();await page.locator('#article-container').waitFor();console.log(name,'article',page.url());assert(await page.locator('#article-container').innerText().then(t=>t.includes('项目')&&t.includes('Flutter')));
+if(name==='desktop'){
+ assert.match(await page.locator('#swiper_container .swiper-slide-active img').getAttribute('src'),/home-(cinema|reader)\.svg$/);
+ const first=await page.locator('#swiper_container').evaluate(e=>e.swiper.realIndex);
+ await page.mouse.move(0,0);await page.waitForFunction(i=>document.querySelector('#swiper_container').swiper.realIndex!==i,first,{timeout:8500});
+ const left=await page.locator('#bannerGroup').boundingBox(), right=await page.locator('#swiper_container_blog').boundingBox();
+ assert(Math.abs(left.width-right.width)<4 && Math.abs(left.y-right.y)<2,'balanced author-style panels');
+ await page.getByRole('button',{name:'更多推荐'}).click();assert(await page.locator('#topPostGroup').isVisible());
+ await page.keyboard.press('Escape');await page.getByRole('button',{name:'下一个推荐'}).click();assert(await page.locator('#swiper_container').isVisible());
+}else{
+ assert(await page.locator('#random-banner').isVisible());assert(!(await page.locator('#aside-content').isVisible()));
+ const rail=page.locator('#topPostGroup');assert(await rail.evaluate(e=>e.scrollWidth>e.clientWidth));
+ await rail.evaluate(e=>e.scrollTo({left:e.scrollWidth,behavior:'instant'}));assert(await rail.evaluate(e=>e.scrollLeft>0));
+}
+if(!(await page.locator('#pagination a.page-number,#pagination a.extend').count())){
+const totalCards=await page.locator('#recent-posts > .recent-post-item').count();
+const projectCards=await page.locator('#recent-posts > .recent-post-item .article-categories-original').allTextContents();
+await page.locator('#catalog-list a[data-topic="项目推荐"]').click();
+assert.equal(await page.locator('#recent-posts > .recent-post-item:visible').count(),projectCards.filter(x=>x.trim()==='项目推荐').length);
+await page.locator('#catalog-list a[data-topic=""]').click();assert.equal(await page.locator('#recent-posts > .recent-post-item:visible').count(),totalCards);}
+await page.locator('#search-button > .search').click();await page.locator('#local-search-input input').fill('Dramora');const result=page.locator('#local-search-results a.search-result-title[href="/posts/dramora/"]');await result.waitFor({timeout:8000});console.log(name,'search result',await result.getAttribute('href'));await result.click();await page.waitForURL(/\/(posts|projects)\/dramora\//);if((await page.url()).includes('/projects/'))await page.getByRole('link',{name:'阅读项目手记'}).click();await page.locator('#article-container').waitFor();console.log(name,'article',page.url());assert(await page.locator('#article-container').innerText().then(t=>t.includes('项目')&&t.includes('Flutter')));
+// Navigate back through the actual theme/PJAX navigation, not just the direct URL.
+await page.locator('#site-name, #site-title').first().click();
+await page.waitForURL(origin+'/');await page.waitForFunction(()=>document.querySelector('.dear-home')?.dataset.ready==='yes');
+assert(await page.locator('#random-banner').isVisible());
 console.log(name,'checking gallery');await page.goto(origin+'/album/covers/');await page.locator('.gallery img').first().waitFor({timeout:8000});await page.goto(origin+'/categories/技术教程/');assert(await page.locator('a[href="/posts/publishing/"]').count()>0);
 await page.goto(origin+'/about/');assert(await page.locator('#about-page .author-content-item.skills').count()===1);assert.equal(await page.locator('#about-page .personalities').count(),0);
 await page.goto(origin+'/toolbox/');assert.equal(await page.locator('#equipment .equipment-item-content-item').count(),3);
