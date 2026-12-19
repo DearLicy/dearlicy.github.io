@@ -1,0 +1,36 @@
+[
+  {
+    "creativity_list": [
+      {
+        "name": "Hexo",
+        "color": "#e8efff",
+        "icon": "/art/journal.svg"
+      },
+      {
+        "name": "Markdown",
+        "color": "#ebf5f2",
+        "icon": "/art/dramora.svg"
+      },
+      {
+        "name": "GitHub",
+        "color": "#eeedfb",
+        "icon": "/art/jmora.svg"
+      },
+      {
+        "name": "Pages",
+        "color": "#e8efff",
+        "icon": "/art/ai.svg"
+      },
+      {
+        "name": "文章",
+        "color": "#ebf5f2",
+        "icon": "/art/journal.svg"
+      },
+      {
+        "name": "项目",
+        "color": "#eeedfb",
+        "icon": "/art/dramora.svg"
+      }
+    ]
+  }
+]

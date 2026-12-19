@@ -1,0 +1,27 @@
+[
+  {
+    "class_name": "建站工具",
+    "class_desc": "本站实际使用的开源工具与托管平台。",
+    "flink_style": "anzhiyu",
+    "link_list": [
+      {
+        "name": "Hexo",
+        "link": "https://hexo.io/zh-cn/",
+        "descr": "静态网站生成器",
+        "avatar": "/art/journal.svg"
+      },
+      {
+        "name": "AnZhiYu",
+        "link": "https://github.com/anzhiyu-c/hexo-theme-anzhiyu",
+        "descr": "本站所用的开源主题",
+        "avatar": "/art/ai.svg"
+      },
+      {
+        "name": "GitHub Pages",
+        "link": "https://pages.github.com/",
+        "descr": "静态站点托管",
+        "avatar": "/art/jmora.svg"
+      }
+    ]
+  }
+]

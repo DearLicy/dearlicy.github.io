@@ -1,0 +1,228 @@
+{
+  "menu": {
+    "文章": {
+      "归档": "/archives/ || anzhiyu-icon-box-archive",
+      "分类": "/categories/ || anzhiyu-icon-shapes",
+      "标签": "/tags/ || anzhiyu-icon-tags"
+    },
+    "探索": {
+      "项目": "/projects/ || anzhiyu-icon-layer-group",
+      "相册": "/album/ || anzhiyu-icon-images",
+      "站点短记": "/essay/ || anzhiyu-icon-lightbulb",
+      "相关链接": "/link/ || anzhiyu-icon-link"
+    },
+    "关于": {
+      "关于本站": "/about/ || anzhiyu-icon-paper-plane",
+      "订阅": "/atom.xml || anzhiyu-icon-rss",
+      "留言讨论": "/comments/ || anzhiyu-icon-message"
+    }
+  },
+  "nav": {
+    "enable": false,
+    "travelling": false,
+    "clock": false
+  },
+  "social": {
+    "GitHub": "https://github.com/DearLicy || anzhiyu-icon-github",
+    "RSS": "/atom.xml || anzhiyu-icon-rss"
+  },
+  "avatar": {
+    "img": "/art/avatar.jpg",
+    "effect": false
+  },
+  "favicon": "/art/mark.svg",
+  "article_double_row": true,
+  "local_search": {
+    "enable": true,
+    "preload": true
+  },
+  "cover": {
+    "default_cover": [
+      "/art/journal.svg"
+    ],
+    "index_enable": true,
+    "aside_enable": true,
+    "archives_enable": true
+  },
+  "error_404": {
+    "enable": true,
+    "subtitle": "试试站内搜索，或返回首页。",
+    "background": "/art/journal.svg"
+  },
+  "error_img": {
+    "flink": "/art/mark.svg",
+    "post_page": "/art/journal.svg"
+  },
+  "home_top": {
+    "enable": true,
+    "title": "开源手记",
+    "subTitle": "与项目现场",
+    "siteText": "DEARLICY.GITHUB.IO",
+    "default_descr": "查看文章",
+    "category": [
+      {
+        "name": "技术教程",
+        "path": "/categories/技术教程/",
+        "class": "blue",
+        "shadow": "var(--anzhiyu-shadow-blue)",
+        "icon": "anzhiyu-icon-book"
+      },
+      {
+        "name": "项目推荐",
+        "path": "/categories/项目推荐/",
+        "class": "red",
+        "shadow": "var(--anzhiyu-shadow-red)",
+        "icon": "anzhiyu-icon-layer-group"
+      },
+      {
+        "name": "AI 相关",
+        "path": "/categories/AI相关/",
+        "class": "green",
+        "shadow": "var(--anzhiyu-shadow-green)",
+        "icon": "anzhiyu-icon-lightbulb"
+      }
+    ],
+    "swiper": {
+      "enable": true,
+      "swiper_css": "/vendor/swiper.css",
+      "swiper_js": "/vendor/swiper.js"
+    }
+  },
+  "peoplecanvas": {
+    "enable": false
+  },
+  "aside": {
+    "mobile": false,
+    "card_weixin": {
+      "enable": false
+    },
+    "card_categories": {
+      "enable": true
+    },
+    "card_author": {
+      "enable": true,
+      "description": "开源项目、技术教程与 AI 手记。",
+      "name_link": "/about/"
+    }
+  },
+  "index_post_content": {
+    "method": 2,
+    "length": 88
+  },
+  "wordcount": {
+    "enable": true
+  },
+  "toc": {
+    "post": true,
+    "page": true,
+    "number": false
+  },
+  "anchor": true,
+  "post_copyright": {
+    "enable": false
+  },
+  "reward": {
+    "enable": false,
+    "QR_code": []
+  },
+  "post_edit": {
+    "enable": true,
+    "github": "https://github.com/DearLicy/dearlicy.github.io/edit/main/source/",
+    "url": "https://github.com/DearLicy/dearlicy.github.io/edit/main/source/"
+  },
+  "preloader": {
+    "enable": false
+  },
+  "footer": {
+    "owner": {
+      "enable": true,
+      "since": 2026
+    },
+    "footerBar": {
+      "enable": true,
+      "linkList": [
+        {
+          "link": "https://github.com/anzhiyu-c/hexo-theme-anzhiyu",
+          "text": "AnZhiYu 主题"
+        },
+        {
+          "link": "https://github.com/DearLicy/dearlicy.github.io",
+          "text": "本站源码"
+        },
+        {
+          "link": "/atom.xml",
+          "text": "订阅"
+        }
+      ]
+    }
+  },
+  "runtimeshow": {
+    "enable": false
+  },
+  "newest_comments": {
+    "enable": false
+  },
+  "translate": {
+    "enable": true
+  },
+  "readmode": true,
+  "medium_zoom": true,
+  "fancybox": false,
+  "pjax": {
+    "enable": true,
+    "exclude": [
+      "/atom.xml",
+      "/sitemap.xml",
+      "/search.xml"
+    ]
+  },
+  "snackbar": {
+    "enable": true
+  },
+  "instantpage": false,
+  "universe": {
+    "enable": false
+  },
+  "console": {
+    "enable": false
+  },
+  "diytitle": {
+    "enable": false
+  },
+  "nav_music": {
+    "enable": false
+  },
+  "aplayerInject": {
+    "enable": false
+  },
+  "post_head_ai_description": {
+    "enable": false
+  },
+  "visitorMail": {
+    "enable": false
+  },
+  "sharejs": {
+    "enable": false
+  },
+  "ptool": {
+    "enable": true,
+    "share_mobile": false,
+    "share_weibo": false,
+    "share_copyurl": true,
+    "categories": true
+  },
+  "accesskey": {
+    "enable": true
+  },
+  "CDN": {
+    "internal_provider": "local",
+    "third_party_provider": "local",
+    "version": false
+  },
+  "inject": {
+    "head": [
+      "<link rel=\"alternate\" type=\"application/atom+xml\" href=\"/atom.xml\" title=\"李初一的博客\">",
+      "<link rel=\"stylesheet\" href=\"/assets/a11y.css\">"
+    ]
+  }
+}
