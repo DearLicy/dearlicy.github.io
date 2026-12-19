@@ -1,4 +1,5 @@
 ---
+main_color: "#63493c"
 title: "把 AI 输出写进技术笔记前，先核对三件事"
 date: "2026-12-20 05:41:00"
 categories: ["AI相关"]

@@ -1,0 +1,105 @@
+[
+  {
+    "name": "李初一",
+    "subtitle": "DearLicy · 开源手记",
+    "description": "项目、技术教程与 AI 笔记。",
+    "avatarImg": "/art/avatar.jpg",
+    "avatarSkills": {
+      "left": [
+        "技术教程",
+        "开源项目"
+      ],
+      "right": [
+        "AI 笔记",
+        "站点短记"
+      ]
+    },
+    "helloAbout": "欢迎来到开源手记",
+    "aboutsiteTips": {
+      "tips": "站点简介",
+      "title1": "写清楚过程，",
+      "title2": "也留下",
+      "word": [
+        "可复现的步骤",
+        "可追溯的来源",
+        "可阅读的文档"
+      ]
+    },
+    "skillsTips": {
+      "tips": "站点工具",
+      "title": "用这些工具搭建博客"
+    },
+    "careers": {
+      "tips": "项目线索",
+      "title": "公开项目与本站",
+      "list": [
+        {
+          "color": "#18a579",
+          "desc": "果幕 · Flutter 第三方短剧客户端"
+        },
+        {
+          "color": "#8660cc",
+          "desc": "JMora · 第三方阅读客户端"
+        },
+        {
+          "color": "#4577ae",
+          "desc": "DearLicy 的 Hexo 博客"
+        }
+      ]
+    },
+    "map": {
+      "title": "从这里打开 ",
+      "StrengthenTitle": "开源项目",
+      "background": "/art/dramora.svg",
+      "backgroundDark": "/art/jmora.svg"
+    },
+    "selfInfo": {
+      "selfInfoTips1": "建站年份",
+      "selfInfoContentYear": 2026,
+      "selfInfoTips2": "署名",
+      "selfInfoContent2": "李初一",
+      "selfInfoTips3": "GitHub",
+      "selfInfoContent3": "DearLicy"
+    },
+    "personalities": {
+      "author_name": "",
+      "personalitity_type": "",
+      "photo_url": "/art/avatar.jpg",
+      "personality_img": "/art/mark.svg",
+      "name_url": "https://github.com/DearLicy"
+    },
+    "maxim": {
+      "maxim_tips": "站点宗旨",
+      "maxim_top": "记录过程",
+      "maxim_bottom": "也记录怎么验证"
+    },
+    "buff": {
+      "buff_tips": "浏览方式",
+      "buff_top": "分类、标签和归档",
+      "buff_bottom": "从标题或关键词出发"
+    },
+    "game": {
+      "game_tips": "",
+      "game_title": "",
+      "game_bg": "/art/journal.svg",
+      "game_uid": ""
+    },
+    "comic": {
+      "comic_tips": "",
+      "comic_title": "",
+      "comic_list": []
+    },
+    "music": {
+      "music_tips": "",
+      "music_title": "",
+      "music_link": "/about/",
+      "music_bg": "/art/journal.svg"
+    },
+    "like": {
+      "like_tips": "站点工具箱",
+      "like_title": "从 Markdown 到 Pages",
+      "like_bottom": "Hexo、安知鱼、GitHub Actions",
+      "like_bg": "/art/journal.svg"
+    }
+  }
+]

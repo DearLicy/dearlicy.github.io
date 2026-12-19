@@ -9,16 +9,18 @@
       "项目": "/projects/ || anzhiyu-icon-box-archive",
       "相册": "/album/ || anzhiyu-icon-images",
       "站点短记": "/essay/ || anzhiyu-icon-lightbulb",
-      "相关链接": "/link/ || anzhiyu-icon-link"
+      "相关链接": "/link/ || anzhiyu-icon-link",
+      "站点工具箱": "/toolbox/ || anzhiyu-icon-book"
     },
     "关于": {
       "关于本站": "/about/ || anzhiyu-icon-paper-plane",
       "订阅": "/atom.xml || anzhiyu-icon-rss",
-      "留言讨论": "/comments/ || anzhiyu-icon-message"
+      "留言讨论": "/comments/ || anzhiyu-icon-message",
+      "随机文章": "javascript:toRandomPost() || anzhiyu-icon-paper-plane"
     }
   },
   "nav": {
-    "enable": false,
+    "enable": true,
     "travelling": false,
     "clock": false,
     "menu": [
@@ -135,6 +137,10 @@
       "enable": true,
       "description": "开源项目、技术教程与 AI 手记。",
       "name_link": "/about/"
+    },
+    "card_announcement": {
+      "enable": true,
+      "content": "博客沿用官方安知鱼主题。可从首页推荐、项目详情和站点短记开始浏览。"
     }
   },
   "index_post_content": {
@@ -151,7 +157,11 @@
   },
   "anchor": true,
   "post_copyright": {
-    "enable": false
+    "enable": true,
+    "author_href": "/about/",
+    "license": "本站文章说明",
+    "license_url": "/privacy/",
+    "location": ""
   },
   "reward": {
     "enable": false,
@@ -186,13 +196,136 @@
           "text": "订阅"
         }
       ]
+    },
+    "socialBar": {
+      "enable": true,
+      "centerImg": "/art/avatar.jpg",
+      "left": [
+        {
+          "title": "文章归档",
+          "link": "/archives/",
+          "icon": "anzhiyu-icon-box-archive"
+        },
+        {
+          "title": "Atom 订阅",
+          "link": "/atom.xml",
+          "icon": "anzhiyu-icon-rss"
+        }
+      ],
+      "right": [
+        {
+          "title": "GitHub",
+          "link": "https://github.com/DearLicy",
+          "icon": "anzhiyu-icon-github"
+        },
+        {
+          "title": "留言讨论",
+          "link": "/comments/",
+          "icon": "anzhiyu-icon-comments"
+        }
+      ]
+    },
+    "list": {
+      "enable": true,
+      "randomFriends": 0,
+      "project": [
+        {
+          "title": "文章",
+          "links": [
+            {
+              "title": "分类",
+              "link": "/categories/"
+            },
+            {
+              "title": "标签",
+              "link": "/tags/"
+            },
+            {
+              "title": "归档",
+              "link": "/archives/"
+            }
+          ]
+        },
+        {
+          "title": "探索",
+          "links": [
+            {
+              "title": "项目",
+              "link": "/projects/"
+            },
+            {
+              "title": "相册",
+              "link": "/album/"
+            },
+            {
+              "title": "站点短记",
+              "link": "/essay/"
+            }
+          ]
+        },
+        {
+          "title": "本站",
+          "links": [
+            {
+              "title": "关于",
+              "link": "/about/"
+            },
+            {
+              "title": "工具箱",
+              "link": "/toolbox/"
+            },
+            {
+              "title": "留言",
+              "link": "/comments/"
+            }
+          ]
+        },
+        {
+          "title": "站点服务",
+          "links": [
+            {
+              "title": "隐私说明",
+              "link": "/privacy/"
+            },
+            {
+              "title": "本站源码",
+              "link": "https://github.com/DearLicy/dearlicy.github.io"
+            },
+            {
+              "title": "主题文档",
+              "link": "https://docs.anheyu.com/"
+            }
+          ]
+        }
+      ]
+    },
+    "bdageitem": {
+      "enable": true,
+      "list": [
+        {
+          "link": "https://hexo.io/zh-cn/",
+          "shields": "/art/badge-hexo.svg",
+          "message": "Hexo"
+        },
+        {
+          "link": "https://github.com/anzhiyu-c/hexo-theme-anzhiyu",
+          "shields": "/art/badge-theme.svg",
+          "message": "安知鱼"
+        },
+        {
+          "link": "https://pages.github.com/",
+          "shields": "/art/badge-pages.svg",
+          "message": "GitHub Pages"
+        }
+      ]
     }
   },
   "runtimeshow": {
-    "enable": false
+    "enable": true,
+    "publish_date": "2026/12/20 05:38:52"
   },
   "newest_comments": {
-    "enable": false
+    "enable": true
   },
   "translate": {
     "enable": true
@@ -222,7 +355,8 @@
     "enable": false
   },
   "nav_music": {
-    "enable": false
+    "enable": false,
+    "all_playlist": ""
   },
   "aplayerInject": {
     "enable": false
@@ -238,10 +372,11 @@
   },
   "ptool": {
     "enable": true,
-    "share_mobile": false,
+    "share_mobile": true,
     "share_weibo": false,
     "share_copyurl": true,
-    "categories": true
+    "categories": true,
+    "mode": "/privacy/"
   },
   "accesskey": {
     "enable": true
@@ -282,5 +417,37 @@
       "data-input-position": "top",
       "data-loading": "lazy"
     }
+  },
+  "centerConsole": {
+    "enable": true
+  },
+  "shortcutKey": {
+    "enable": true,
+    "delay": 100,
+    "shiftDelay": 200
+  },
+  "rightClickMenu": {
+    "enable": true
+  },
+  "katex": {
+    "enable": true,
+    "per_page": false,
+    "hide_scrollbar": true
+  },
+  "mermaid": {
+    "enable": true,
+    "theme": {
+      "light": "default",
+      "dark": "dark"
+    }
+  },
+  "mainTone": {
+    "enable": true,
+    "mode": "local",
+    "cover_change": true
+  },
+  "linkPageTop": {
+    "enable": true,
+    "title": "本站使用的工具与主题"
   }
 }

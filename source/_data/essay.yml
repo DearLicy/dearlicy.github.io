@@ -6,9 +6,24 @@
     "buttonText": "阅读发布笔记",
     "buttonLink": "/posts/publishing/",
     "top_background": "/art/journal.svg",
-    "home_essay": false,
+    "home_essay": true,
     "limit": 20,
     "essay_list": [
+      {
+        "content": "文章和留言板各自使用独立的 GitHub 讨论串。",
+        "date": "2026-12-20T05:48:00+08:00",
+        "link": "/comments/"
+      },
+      {
+        "content": "站内搜索使用本站的静态索引，阅读无需账户。",
+        "date": "2026-12-20T05:46:00+08:00",
+        "link": "/posts/publishing/"
+      },
+      {
+        "content": "果幕和 JMora 都有独立项目页，集中列出源码与发布记录。",
+        "date": "2026-12-20T05:45:00+08:00",
+        "link": "/projects/"
+      },
       {
         "content": "主题与站点内容分开维护。升级时无需把个人文章重新塞回主题目录。",
         "date": "2026-12-20T05:44:00+08:00",

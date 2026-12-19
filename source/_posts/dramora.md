@@ -1,4 +1,5 @@
 ---
+main_color: "#176a57"
 title: "果幕：从项目入口读懂 Dramora"
 date: "2026-12-20 05:43:00"
 categories: ["项目推荐"]

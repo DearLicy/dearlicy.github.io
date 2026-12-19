@@ -1,4 +1,5 @@
 ---
+main_color: "#62408a"
 title: "JMora：在手机和桌面之间组织阅读界面"
 date: "2026-12-20 05:42:00"
 categories: ["项目推荐"]

@@ -1,4 +1,7 @@
 ---
+sticky: 10
+katex: true
+main_color: "#243049"
 title: "从 Markdown 到 GitHub Pages：本站怎样发布"
 date: "2026-12-20 05:44:00"
 categories: ["技术教程"]
@@ -19,6 +22,21 @@ npm ci
 npm run build
 npm run check
 ```
+
+## 发布流程一图读懂
+
+{% mermaid %}
+flowchart LR
+    A[Markdown 草稿] --> B[Hexo 生成]
+    B --> C[静态与浏览器验收]
+    C -->|检查通过| D[GitHub Pages]
+{% endmermaid %}
+
+若一批有 Ｎ 次构建，Ｇ 次通过，则通过率用下面的公式表示。它用于解释工作流指标，不是本站统计值。
+
+{% katex %}
+\mathrm{Rate} = \frac{G}{N}\times 100\%, \quad N > 0
+{% endkatex %}
 
 ## 如何查看结果
 在[构建记录](https://github.com/DearLicy/dearlicy.github.io/actions)查看各步骤；发布成功后打开[首页](/)，在搜索框输入文章标题。喜欢用阅读器，也可以订阅 [Atom](/atom.xml)。

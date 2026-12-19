@@ -1,9 +1,8 @@
 ---
 comments: false
+type: about
 title: "关于李初一"
 ---
-
-![李初一的 GitHub 头像](/art/avatar.jpg)
 
 ## 李初一 · DearLicy
 这里是 [DearLicy](https://github.com/DearLicy) 的个人博客。站内整理三个方向：技术教程、公开项目和 AI 笔记。

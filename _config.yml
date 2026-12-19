@@ -35,5 +35,17 @@
     "art/**/*",
     "assets/**/*",
     "robots.txt"
-  ]
+  ],
+  "math": {
+    "katex": {
+      "css": false,
+      "options": {
+        "throwOnError": true,
+        "displayMode": true
+      }
+    },
+    "mathjax": {
+      "css": false
+    }
+  }
 }
