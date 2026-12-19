@@ -6,7 +6,7 @@
       "标签": "/tags/ || anzhiyu-icon-tags"
     },
     "探索": {
-      "项目": "/projects/ || anzhiyu-icon-layer-group",
+      "项目": "/projects/ || anzhiyu-icon-box-archive",
       "相册": "/album/ || anzhiyu-icon-images",
       "站点短记": "/essay/ || anzhiyu-icon-lightbulb",
       "相关链接": "/link/ || anzhiyu-icon-link"
@@ -20,7 +20,39 @@
   "nav": {
     "enable": false,
     "travelling": false,
-    "clock": false
+    "clock": false,
+    "menu": [
+      {
+        "title": "网站",
+        "item": [
+          {
+            "name": "首页",
+            "link": "/",
+            "icon": "/art/mark.svg"
+          },
+          {
+            "name": "GitHub",
+            "link": "https://github.com/DearLicy",
+            "icon": "/art/avatar.jpg"
+          }
+        ]
+      },
+      {
+        "title": "项目",
+        "item": [
+          {
+            "name": "果幕 · Dramora",
+            "link": "/projects/dramora/",
+            "icon": "/art/dramora.svg"
+          },
+          {
+            "name": "JMora",
+            "link": "/projects/jmora/",
+            "icon": "/art/jmora.svg"
+          }
+        ]
+      }
+    ]
   },
   "social": {
     "GitHub": "https://github.com/DearLicy || anzhiyu-icon-github",
@@ -72,7 +104,7 @@
         "path": "/categories/项目推荐/",
         "class": "red",
         "shadow": "var(--anzhiyu-shadow-red)",
-        "icon": "anzhiyu-icon-layer-group"
+        "icon": "anzhiyu-icon-box-archive"
       },
       {
         "name": "AI 相关",
@@ -224,5 +256,31 @@
       "<link rel=\"alternate\" type=\"application/atom+xml\" href=\"/atom.xml\" title=\"李初一的博客\">",
       "<link rel=\"stylesheet\" href=\"/assets/a11y.css\">"
     ]
+  },
+  "comments": {
+    "use": "Giscus",
+    "text": true,
+    "lazyload": true,
+    "count": false,
+    "card_post_count": false
+  },
+  "giscus": {
+    "repo": "DearLicy/dearlicy.github.io",
+    "repo_id": "R_kgDOWaD1jg",
+    "category_id": "DIC_kwDOWaD1js4DN4bM",
+    "theme": {
+      "light": "light",
+      "dark": "dark_dimmed"
+    },
+    "option": {
+      "data-lang": "zh-CN",
+      "data-mapping": "pathname",
+      "data-category": "Announcements",
+      "data-strict": "1",
+      "data-reactions-enabled": "1",
+      "data-emit-metadata": "0",
+      "data-input-position": "top",
+      "data-loading": "lazy"
+    }
   }
 }

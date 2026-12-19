@@ -1,9 +1,9 @@
 ---
 title: 留言与讨论
+comments: true
 ---
 
-## 在 GitHub 继续对话
+## 留个言吧
+在下方使用 GitHub 账号登录，即可在本站留言、回复或添加表情，不需要额外注册。每篇文章都有独立评论区；这里是整个博客的留言板。
 
-本站使用[本仓库的 GitHub Discussions](https://github.com/DearLicy/dearlicy.github.io/discussions)接收留言。无需注册博客账号：可以直接阅读公开讨论，使用 GitHub 账号登录后即可发起话题、回复和订阅通知。
-
-文章末尾提供按本文标题查找讨论的入口。未有人开帖时，可在 GitHub 新建讨论，并在标题中使用原文章标题。留言发布在 GitHub，不会影响静态文章的可用性。
+如果评论面板暂未加载，可以[直接打开 GitHub 讨论区](https://github.com/DearLicy/dearlicy.github.io/discussions)。讨论是公开的，发言前可查看[隐私说明](/privacy/)。
