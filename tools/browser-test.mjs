@@ -119,7 +119,8 @@ try{
   assert((await page.locator('#about-profile-name').innerText()).trim());
   const footer=page.locator('#footer_deal .dear-foot-top img');
   assert.equal(await footer.getAttribute('src'),'/art/brand/grokbot.svg');
-  await footer.evaluate(el=>el.decode());
+  await footer.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector("#footer_deal .dear-foot-top img")?.naturalWidth>0,undefined,{timeout:8000});
   const accent=await page.evaluate(()=>{
     const root=document.documentElement;
     const before=root.getAttribute('data-theme');
@@ -137,7 +138,8 @@ try{
   assert.equal(await thanks.locator('.reward-item img').count(),2);
   assert(await thanks.getByText('支付宝',{exact:true}).isVisible());
   for(const pic of await thanks.locator('img').all()){
-   await pic.evaluate(el=>el.decode());
+   await pic.scrollIntoViewIfNeeded();
+   await page.waitForFunction(src=>[...document.querySelectorAll("#about-reward-dialog img")].some(img=>img.getAttribute("src")===src && img.naturalWidth>=408),await pic.getAttribute("src"),{timeout:8000});
    assert(await pic.evaluate(el=>el.naturalWidth>=408));
   }
   const aboutCodes=await thanks.locator('img').first().boundingBox();
