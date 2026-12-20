@@ -12,14 +12,10 @@
 #about-page .native-about-reward h2{margin:3px 0 7px;padding:0}
 #about-page .native-about-reward p{margin:0}
 #about-page .native-about-reward-header{max-width:calc(100% - 328px)}
-#about-page .native-charge-options summary.about-reward{list-style:none;cursor:pointer}
-#about-page .native-charge-options summary::-webkit-details-marker{display:none}
-#about-page .native-charge-options summary:focus-visible{outline:2px solid var(--anzhiyu-theme);outline-offset:3px}
-#about-page .native-charge-options #con{display:block;max-width:100%}
-#about-page .native-charge-options #text-con{display:block}
-#about-page .native-charge-options .site-support-qrs{padding-top:14px}
+
+#about-page .about-reward #TA-con{border:0;padding:0;cursor:pointer}
+#about-page .about-reward #text-con,#about-page .about-reward #TA{display:block}
 @media(max-width:800px){
  #about-page .native-about-reward-header{max-width:none}
- #about-page .native-charge-options summary.about-reward{position:relative;top:auto;right:auto;width:fit-content}
- #about-page .native-charge-options #TA-con{left:0}
+ #about-page .about-reward{position:relative;top:auto;right:auto;margin:12px 0 0}
 }

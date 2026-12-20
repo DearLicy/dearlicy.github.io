@@ -39,7 +39,7 @@ export function renderSiteNavigation($,file,{name=config.title,friends=approved}
   });
   rail.find('img.footer_mini_logo').replaceWith(
     $('<button type="button" class="dear-foot-top" data-dear-top aria-label="返回顶部" title="返回顶部">').append(
-      $('<img>').addClass('footer_mini_logo').attr({src:'/art/avatar.jpg',alt:'',width:'50',height:'50',loading:'lazy'})));
+      $('<img>').addClass('footer_mini_logo').attr({src:'/art/brand/grokbot.svg',alt:'',width:'50',height:'50',loading:'lazy'})));
   wrap.empty();
   const grid=$('<div class="dear-foot-grid">');
   for(const [heading,items] of [

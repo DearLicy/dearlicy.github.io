@@ -1,4 +1,4 @@
-import {supportPanel} from './site-support.mjs';
+import {rewardDialog} from './site-support.mjs';
 import {emptyState} from './empty-state.mjs';
 const arrow='<i class="anzhiyufont anzhiyu-icon-arrow-circle-right" aria-hidden="true"></i>';
 function chargeTubes(color){
@@ -23,11 +23,10 @@ export function renderAbout($,profile){
  }
  if(stats.find('dt').length)mapGroup.before(stats);
  // Use AnZhiYu's charging motif/CSS with no placeholder people, payments, or totals.
- const charge=$(supportPanel('support-about','给博客充电','感谢每一次阅读和支持。'));
- const panel=$('<div class="author-content"><section class="author-content-item single reward site-support native-about-reward" id="support-about" aria-labelledby="native-about-reward-title"><div class="native-about-reward-header"><div><div class="author-content-item-tips">致谢</div><h2 class="author-content-item-title" id="native-about-reward-title">给博客充电</h2><p>感谢你读到这里。喜欢这些文章和项目的话，欢迎请我喝杯咖啡。</p></div></div></section></div>');
- const methods=charge.find('details').removeClass('site-support-options').addClass('native-charge-options');
- methods.find('summary').replaceWith(`<summary class="about-reward" aria-label="为我充电，查看收款码"><span id="con"><span id="TA-con"><span id="text-con"><span id="linght" aria-hidden="true"></span><span id="TA">为我充电</span></span></span><span id="tube-con" aria-hidden="true">${chargeTubes('#e5e9ef')}<span id="mask">${chargeTubes('#f25d8e')}</span><span id="orange-mask">${chargeTubes('#ffd52b')}</span></span></span></summary>`);
- panel.find('section').append(methods);
+ const panel=$('<div class="author-content"><section class="author-content-item single reward site-support native-about-reward" id="about-reward" aria-labelledby="native-about-reward-title"><div class="native-about-reward-header" id="support-about"><div><div class="author-content-item-tips">致谢</div><h2 class="author-content-item-title" id="native-about-reward-title">给博客充电</h2><p>感谢你读到这里。喜欢这些文章和项目的话，欢迎请我喝杯咖啡。</p></div></div></section></div>');
+ const body=$('#console .console-card-group-reward > .reward-all').remove();
+ const dialog=rewardDialog($,'about-reward-dialog','为我充电',body,'site-about-reward');
+ panel.find('section').append($(`<div class="about-reward"><span id="con"></span><button type="button" id="TA-con" data-reward-dialog="about-reward-dialog" aria-haspopup="dialog"><span id="text-con"><span id="linght" aria-hidden="true"></span><span id="TA">为我充电</span></span></button><span id="tube-con" aria-hidden="true">${chargeTubes('#e5e9ef')}<span id="mask">${chargeTubes('#f25d8e')}</span><span id="orange-mask">${chargeTubes('#ffd52b')}</span></span></div>`),dialog);
  page.append(panel);
 }
 export function renderCircle($,{count,entries}){

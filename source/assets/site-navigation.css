@@ -30,3 +30,5 @@
   #body-wrap #nav #travellings_button{display:flex!important}
   #body-wrap #nav #travellings_button::after{display:none}
 }
+
+#footer #footer-wrap.dear-foot #footer_deal .dear-foot-top .footer_mini_logo{border-radius:50%;border:1px solid var(--anzhiyu-card-border);background:#fff}

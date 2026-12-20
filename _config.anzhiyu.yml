@@ -168,8 +168,22 @@
     "location": ""
   },
   "reward": {
-    "enable": false,
-    "QR_code": []
+    "enable": true,
+    "QR_code": [
+      {"img": "/art/support/wechat.png", "text": "微信"},
+      {"img": "/art/support/alipay.png", "text": "支付宝"}
+    ]
+  },
+  "theme_color": {
+    "enable": true,
+    "main": "#0a0a0c",
+    "dark_main": "#454548",
+    "paginator": "var(--anzhiyu-theme)",
+    "text_selection": "#454548",
+    "hr_color": "#0a0a0c24",
+    "toc_color": "var(--anzhiyu-theme)",
+    "meta_theme_color_light": "#0a0a0c",
+    "meta_theme_color_dark": "#18181b"
   },
   "post_edit": {
     "enable": true,
@@ -455,9 +469,9 @@
     }
   },
   "mainTone": {
-    "enable": true,
+    "enable": false,
     "mode": "local",
-    "cover_change": true
+    "cover_change": false
   },
   "linkPageTop": {
     "enable": true,

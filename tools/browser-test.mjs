@@ -117,18 +117,51 @@ try{
   assert(await page.getByRole('heading',{name:'GitHub 足迹'}).isVisible());
   assert.equal(await page.locator('#about-page .author-img img').getAttribute('src'),'/art/avatar.jpg');
   assert((await page.locator('#about-profile-name').innerText()).trim());
-  const thanks=page.locator('#support-about details');
-  assert.equal(await thanks.getAttribute('open'),null);
-  await thanks.locator('summary').click();
-  assert.equal(await thanks.locator('img').count(),2);
+  const footer=page.locator('#footer_deal .dear-foot-top img');
+  assert.equal(await footer.getAttribute('src'),'/art/brand/grokbot.svg');
+  await footer.evaluate(el=>el.decode());
+  const accent=await page.evaluate(()=>{
+    const root=document.documentElement;
+    const before=root.getAttribute('data-theme');
+    const get=mode=>{root.setAttribute('data-theme',mode);return getComputedStyle(root).getPropertyValue('--anzhiyu-main').trim()};
+    const tones=[get('light'),get('dark')];
+    if(before)root.setAttribute('data-theme',before);else root.removeAttribute('data-theme');
+    return tones;
+  });
+  assert.deepEqual(accent,['#0a0a0c','#454548']);
+  const trigger=page.getByRole('button',{name:'为我充电',exact:true});
+  const thanks=page.locator('#about-reward-dialog');
+  assert.equal(await thanks.isVisible(),false);
+  await trigger.click();
+  assert(await thanks.isVisible());
+  assert.equal(await thanks.locator('.reward-item img').count(),2);
   assert(await thanks.getByText('支付宝',{exact:true}).isVisible());
   for(const pic of await thanks.locator('img').all()){
-   await pic.scrollIntoViewIfNeeded();
    await pic.evaluate(el=>el.decode());
    assert(await pic.evaluate(el=>el.naturalWidth>=408));
   }
-  await thanks.locator('summary').click();
-  assert.equal(await thanks.getAttribute('open'),null);
+  const aboutCodes=await thanks.locator('img').first().boundingBox();
+  assert.equal(aboutCodes.width,name==='desktop'?230:130);
+  await page.keyboard.press('Escape');
+  assert.equal(await thanks.isVisible(),false);
+  assert(await trigger.evaluate(e=>document.activeElement===e));
+
+  if(!empty){
+   await page.evaluate(()=>pjax.loadUrl('/posts/building-this-blog/'));
+   await page.waitForURL(origin+'/posts/building-this-blog/');
+   const tip=page.getByRole('button',{name:'打赏作者',exact:true});
+   const popup=page.locator('#post-reward-dialog');
+   await tip.click();
+   assert(await popup.isVisible());
+   assert.equal(await popup.locator('.reward-item img').count(),2);
+   const box=await popup.boundingBox();
+   assert(box.x>=0&&box.x+box.width<=viewport.width&&box.y>=0&&box.y+box.height<=viewport.height);
+   await page.mouse.click(3,3);
+   assert.equal(await popup.isVisible(),false);
+   await tip.click();
+   await popup.getByRole('button',{name:'关闭打赏窗口'}).click();
+   assert.equal(await popup.isVisible(),false);
+  }
 
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
   assert.equal(overflow,false,name+' About has no horizontal overflow');
@@ -150,7 +183,7 @@ try{
   await page.unroute(loader);await page.route(loader,r=>r.abort('failed'));await page.reload();
   assert(await page.locator('#post-comment .giscus-links a').first().isVisible());
   assert.deepEqual(errors,[],name+' navigation JS');
-  await page.close();console.log(name,'OK: zero-post compatibility, carousel, three Friends pages, search and comment lifecycle');
+  await page.close();console.log(name,'OK: zero-post compatibility, carousel, three Friends pages, reward dialogs, Grok palette, search and comment lifecycle');
  }
  if(mode==='worker'){
   const page=await browser.newPage();

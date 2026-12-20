@@ -21,7 +21,7 @@ if(file==='about/index.html'){
  assert.equal($('#about-page .author-box').length,1);
  assert.equal($('#about-page .hello-about').length,1);
  assert.equal($('#about-page .skills').length,1);
- assert.equal($('#about-page .native-charge-options #TA').text(),'为我充电');
+ assert.equal($('#about-page .about-reward #TA').text(),'为我充电');
 }
 if(file==='link/index.html'){
  assert.equal($('#flink-banners .banner-button[href="#friend-apply"]').length,1);

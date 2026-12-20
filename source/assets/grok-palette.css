@@ -1,0 +1,13 @@
+/* Grok Bot's wordmark uses #0a0a0c. Keep semantic category/payment colors independent. */
+:root,[data-theme=light]{
+ --anzhiyu-main:#0a0a0c!important;--anzhiyu-theme-deep:#29292c;--anzhiyu-theme-op:#0a0a0c14;--anzhiyu-theme-op-deep:#0a0a0cdd;
+ --anzhiyu-meta-theme-color:#f6f6f7;--anzhiyu-background:#f6f6f7;--anzhiyu-card-border:#e2e2e5;
+ --site-focus:#424249
+}
+[data-theme=dark]{
+ --anzhiyu-main:#454548!important;--anzhiyu-theme-deep:#545458;--anzhiyu-theme-op:#ffffff18;--anzhiyu-theme-op-deep:#454548eb;
+ --anzhiyu-lighttext:#e0e0e3;--anzhiyu-hovertext:#e0e0e3;--site-focus:#d6d6da
+}
+:focus-visible{outline-color:var(--site-focus)!important}
+#about-page .native-github-stats{background:linear-gradient(125deg,#0a0a0c,#36363b)}
+:is([data-theme=dark]) #post .site-editorial .ed-kind{color:var(--anzhiyu-lighttext)}

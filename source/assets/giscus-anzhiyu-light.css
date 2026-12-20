@@ -43,18 +43,18 @@ main {
   --color-btn-hover-border: #d9dfed;
   --color-btn-active-bg: #edf0f7;
   --color-btn-active-border: #d9dfed;
-  --color-btn-selected-bg: #e9edff;
+  --color-btn-selected-bg: #ededee;
   --color-btn-primary-text: #ffffff;
-  --color-btn-primary-bg: #425aef;
-  --color-btn-primary-border: #425aef;
+  --color-btn-primary-bg: #0a0a0c;
+  --color-btn-primary-border: #0a0a0c;
   --color-btn-primary-shadow: none;
   --color-btn-primary-inset-shadow: none;
-  --color-btn-primary-hover-bg: #3146d2;
-  --color-btn-primary-hover-border: #3146d2;
-  --color-btn-primary-selected-bg: #3146d2;
+  --color-btn-primary-hover-bg: #29292c;
+  --color-btn-primary-hover-border: #29292c;
+  --color-btn-primary-selected-bg: #29292c;
   --color-btn-primary-selected-shadow: none;
   --color-btn-primary-disabled-text: #565866;
-  --color-btn-primary-disabled-bg: #e9edff;
+  --color-btn-primary-disabled-bg: #ededee;
   --color-btn-primary-disabled-border: #e3e8f7;
   --color-action-list-item-default-hover-bg: rgb(208 215 222 / 32%);
   --color-segmented-control-bg: #f7f7f9;
@@ -70,10 +70,10 @@ main {
   --color-border-default: #e3e8f7;
   --color-border-muted: #e3e8f7;
   --color-neutral-muted: rgb(175 184 193 / 20%);
-  --color-accent-fg: #374bdb;
-  --color-accent-emphasis: #425aef;
+  --color-accent-fg: #29292c;
+  --color-accent-emphasis: #0a0a0c;
   --color-accent-muted: #d9dfed;
-  --color-accent-subtle: #e9edff;
+  --color-accent-subtle: #ededee;
   --color-success-fg: #1a7f37;
   --color-attention-fg: #9a6700;
   --color-attention-muted: rgb(212 167 44 / 40%);
@@ -87,7 +87,7 @@ main {
 
   /*! Extensions from @primer/css/alerts/flash.scss */
   --color-social-reaction-bg-hover: #edf0f7;
-  --color-social-reaction-bg-reacted-hover: #e9edff;
+  --color-social-reaction-bg-reacted-hover: #ededee;
 }
 
 main { color-scheme: light; }

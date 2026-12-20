@@ -25,7 +25,7 @@ for(const friends of [[],members]){
  const rail=$('#footer_deal').children();
  assert.equal(rail.length,3);
  assert.equal(rail.eq(1).attr('data-dear-top'),'');
- assert.equal(rail.eq(1).find('img').attr('src'),'/art/avatar.jpg');
+ assert.equal(rail.eq(1).find('img').attr('src'),'/art/brand/grokbot.svg');
  assert.equal(rail.eq(2).attr('href'),'https://github.com/DearLicy');
  assert.equal($('#friend-apply form[data-friend-apply]').length,1);
  assert($('#dear-exchange-yaml').text().includes('https://dearlicy.github.io/art/avatar.jpg'));

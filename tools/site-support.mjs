@@ -1,28 +1,22 @@
-const lightning='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7z"/></svg>';
-
-const paymentOptions=`   <div class="site-support-qrs">
-    <figure><img class="no-lightbox" src="/art/support/wechat.png" width="408" height="408" loading="lazy" alt="微信支付收款二维码"><figcaption>微信支付</figcaption></figure>
-    <figure><img class="no-lightbox" src="/art/support/alipay.png" width="630" height="630" loading="lazy" alt="支付宝收款二维码"><figcaption>支付宝</figcaption></figure>
-   </div>
-   <p class="site-support-note">请用对应 App 扫码，付款前请核对收款方。金额自愿，阅读不受影响。</p>`;
-
-export function supportPanel(id, title, copy){
- return `<section class="site-support" id="${id}" aria-labelledby="${id}-heading">
-  <div class="site-support-copy">
-   <span class="site-support-emblem">${lightning}</span>
-   <div><p class="site-support-kicker">支持原创</p><h2 id="${id}-heading">${title}</h2><p>${copy}</p></div>
-  </div>
-  <details class="site-support-options">
-   <summary>${lightning}<span>查看收款码</span></summary>
-   ${paymentOptions}
-  </details>
- </section>`;
+// Reuse the upstream reward templates' rendered panels, including their theme translations.
+export function rewardDialog($,id,label,body,style){
+ const images=body.find('img');
+ const qrSource=el=>$(el).attr('data-lazy-src') || $(el).attr('src');
+ if(images.map((_,el)=>qrSource(el)).get().join('|')!=='/art/support/wechat.png|/art/support/alipay.png')
+  throw Error('Unexpected payment QR configuration');
+ images.each((_,el)=>$(el).attr({src:qrSource(el),loading:'lazy'}).removeAttr('data-lazy-src').removeAttr('onerror').addClass('no-lightbox'));
+ body.find('a[target="_blank"]').attr({rel:'noopener noreferrer','data-no-instant':''});
+ return $('<dialog class="site-reward-dialog">').addClass(style).attr({id,'aria-label':label}).append(
+  $('<form method="dialog" class="site-reward-close"><button type="submit" aria-label="关闭打赏窗口" autofocus>×</button></form>'),body);
 }
 
 export function renderArticleSupport($,file){
  // Keep all upstream visibility rules and button handlers; label the icon-only controls.
  $('#rightside :is(a,button)[title]').each((_,el)=>$(el).attr('aria-label',$(el).attr('title')));
  if(!/^posts\/[^/]+\/index\.html$/.test(file))return;
+ const native=$('.post-reward').first().remove();
+ const contents=native.find('.reward-all').remove();
+ $('#quit-box').remove();
  const card=$('#post .post-copyright').first();
  if(!card.length)return; // Honor a post opting out of the theme's copyright section.
  const author=card.find('.post-copyright__author_name').text().trim();
@@ -40,10 +34,6 @@ export function renderArticleSupport($,file){
     <h2 id="support-article-heading"><a class="ed-title"></a></h2>
    </div>
   </header>
-  <details class="ed-support" name="ed-panel">
-   <summary>${lightning}<span>为作者充电</span></summary>
-   <div class="ed-panel"><p class="ed-intro">谢谢你对这篇文章的支持。</p>${paymentOptions}</div>
-  </details>
   <div class="ed-foot">
    <div class="ed-share-tools">
     <details class="ed-share" name="ed-panel"><summary><i aria-hidden="true" class="anzhiyufont anzhiyu-icon-qrcode"></i> 扫码阅读</summary>
@@ -52,6 +42,12 @@ export function renderArticleSupport($,file){
    </div>
    <small class="ed-notice"><span class="post-copyright-info"></span></small>
   </div>`);
+ if(contents.length){
+  const dialog=rewardDialog($,'post-reward-dialog','打赏作者',contents,'site-article-reward');
+  dialog.find('.reward-main-btn').attr({href:'/about/#about-reward','data-no-instant':''}).removeAttr('target');
+  card.find('.ed-head').after(
+   $('<button type="button" class="ed-reward-trigger reward-button button--animated" data-reward-dialog="post-reward-dialog" aria-haspopup="dialog"><i class="anzhiyufont anzhiyu-icon-hand-heart-fill" aria-hidden="true"></i> 打赏作者</button>'), dialog);
+ }
  card.find('.ed-kind').text(original || '文章');
  card.find('.ed-author').text(author);
  card.find('.ed-avatar').attr('aria-label','关于'+author).find('img').attr('src',avatar);

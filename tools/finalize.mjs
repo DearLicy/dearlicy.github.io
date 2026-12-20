@@ -57,7 +57,7 @@ const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
 const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
 const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
 const friendPosts=await loadFriendPosts();
-const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','a11y.css'].map(name=>{
+const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','reward-dialog.js','grok-palette.css','a11y.css'].map(name=>{
  const version=createHash('sha256').update(fs.readFileSync(dest('assets/'+name))).digest('hex').slice(0,12);
  return [name,'/assets/'+name+'?v='+version];
 }));
@@ -69,8 +69,6 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   $('head').append('<link rel="icon" type="image/png" sizes="32x32" href="/art/brand/icon-32.png"><link rel="icon" type="image/svg+xml" href="/art/brand/dearlicy.svg"><link rel="apple-touch-icon" sizes="180x180" href="/art/brand/apple-touch-icon.png">');
   $('script[src="https://cdn.cbd.int/qrcodejs@1.0.0/qrcode.min.js"]').attr('src','/vendor/qrcode.js');
   $('link[rel=preconnect]').filter((_,el)=>!$(el).attr('href')||/^\/\//.test($(el).attr('href'))).remove();
-  // Console renders upstream payment QR entries independently of reward.enable; never show demo accounts.
-  $('.console-card-group-reward,.post-reward,.rewardMain').remove();
   $('.bber-reply,.album-reply').remove(); // upstream links to a comment service not used by these collections
   if($('#swiper_container').length&&!$('script[src="/vendor/swiper.js"]').length)$('head').append('<script src="/vendor/swiper.js"></script>');
   $('a[href="/tags"]').attr('href','/tags/');$('.search-close-button').attr('aria-label','关闭搜索');$('#local-search-input input').attr('aria-label','搜索本站');
@@ -86,6 +84,10 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   for(const name of ['about-profile.css','site-support.css'])$('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets[name]}));
   if(file==='about/index.html')renderAbout($,{...profile,name:profileName,bio:profileBio,hasBlogGuide:fs.existsSync(dest('posts/building-this-blog/index.html'))});
   renderArticleSupport($,file);
+  // Upstream emits its console payment widget globally. Keep only the real, route-specific panels.
+  $('#console .console-card-group-reward').remove();
+  $('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets['grok-palette.css']}),
+    $('<script>').attr({defer:'',src:friendAssets['reward-dialog.js']}));
   if(file==='fcircle/index.html')renderCircle($,friendPosts);
   // Leave article and home sidebars native. Also covers synthesized taxonomy pages and future standalone pages.
   if($('#content-inner').length&&!$('#recent-posts,#post').length){
@@ -138,9 +140,7 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
 configureCommentSearch(dest('search.xml'));
 const main=fs.readFileSync(dest('js/main.js'),'utf8');
 fs.writeFileSync(dest('js/main.js'),main
-  .replace('anzhiyu.musicToggle();\n              break;','if (GLOBAL_CONFIG.navMusic) anzhiyu.musicToggle();\n              break;')
-  .replace('if (GLOBAL_CONFIG_SITE.postMainColor) {\n        let value = GLOBAL_CONFIG_SITE.postMainColor;',
-  'if (GLOBAL_CONFIG_SITE.postMainColor || GLOBAL_CONFIG.mainTone.mode === "local") {\n        let value = GLOBAL_CONFIG_SITE.postMainColor || "#425aef";'));
+  .replace('anzhiyu.musicToggle();\n              break;','if (GLOBAL_CONFIG.navMusic) anzhiyu.musicToggle();\n              break;'));
 const utils=fs.readFileSync(dest('js/utils.js'),'utf8');
 fs.writeFileSync(dest('js/utils.js'),utils.replace('document.getElementById("loading-box").classList.add("loaded");','document.getElementById("loading-box")?.classList.add("loaded");'));
 fs.writeFileSync(dest('.nojekyll'),'');
