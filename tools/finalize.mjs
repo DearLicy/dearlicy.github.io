@@ -1,5 +1,6 @@
 // Upstream remains unmodified. Only apply documented integration fixes to generated output.
 import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
+import {configureComments,configureCommentSearch} from './comment-provider.mjs';
 const out='public',dest=(p)=>path.join(out,p),copy=(src,p)=>{fs.mkdirSync(path.dirname(dest(p)),{recursive:true});fs.copyFileSync(src,dest(p));};
 const list=['pjax/pjax.min.js','vanilla-lazyload/dist/lazyload.iife.min.js','medium-zoom/dist/medium-zoom.min.js','node-snackbar/dist/snackbar.min.css','node-snackbar/dist/snackbar.min.js','flickr-justified-gallery/dist/fjGallery.min.js','flickr-justified-gallery/dist/fjGallery.css','anzhiyu-theme-static/waterfall/waterfall.js','anzhiyu-theme-static/accesskey/accesskey.js','anzhiyu-theme-static/gsap/gsap.min.js','anzhiyu-theme-static/countup/countup.js','mermaid/dist/mermaid.min.js','katex/dist/katex.min.css','katex/dist/contrib/copy-tex.min.js'];
 for(const file of list){copy('node_modules/'+file,'pluginsSrc/'+file);}
@@ -40,8 +41,10 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
     links.append($('<a>').attr({href:url+'?discussions_q='+encodeURIComponent('in:title "'+term+'"'),title:'到 GitHub 查看这个页面的讨论'}).text('GitHub 讨论'));
     links.append($('<a>').attr('href','/privacy/').text('隐私'));
   }
+  configureComments($,file);
   fs.writeFileSync(dest(file),$.html());
 }
+configureCommentSearch(dest('search.xml'));
 const main=fs.readFileSync(dest('js/main.js'),'utf8');
 fs.writeFileSync(dest('js/main.js'),main
   .replace('pjax.loadUrl("/fcircle/");','pjax.loadUrl("/essay/");')

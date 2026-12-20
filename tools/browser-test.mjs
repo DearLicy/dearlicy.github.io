@@ -1,7 +1,19 @@
+import {mode,origin as providerOrigin,themes,stock,worker,workerThemes,hostedThemes,previewKey} from './comment-provider.mjs';
 import {chromium} from 'playwright';import {createServer} from 'node:http';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
 const root=path.resolve('public');const server=createServer((req,res)=>{let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname)}catch{res.writeHead(400).end();return}let f=path.resolve(root,'.'+pathname);if(f!==root&&!f.startsWith(root+path.sep)){res.writeHead(403).end();return}if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');if(!fs.existsSync(f)) {res.writeHead(404).end();return}res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.xml':'text/xml','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'})[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
-try{for(const [name,viewport] of [['desktop',{width:1365,height:900}],['mobile',{width:390,height:844}]]){const page=await browser.newPage({viewport});let bad=[];page.on('response',r=>{if(r.url().startsWith(origin)&&r.status()>=400)bad.push(r.status()+' '+r.url());});page.on('pageerror',e=>{bad.push(e.message);console.error(name,e.message,e.stack?.split('\n')[1]);});await page.goto(origin+'/',{waitUntil:'load'});await page.locator('#recent-posts').waitFor();assert.equal(await page.title(),'李初一的博客 - DearLicy · 开源手记');
+const loader=providerOrigin+'/client.js';
+async function stubProvider(page,provider){
+ const fixture=provider+'/__contract_widget';
+ await page.route(provider+'/client.js',r=>r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:
+  '(()=>{const f=document.createElement("iframe");f.className="giscus-frame";f.src='+JSON.stringify(fixture)+';document.currentScript.parentNode.appendChild(f)})()'}));
+ await page.route(fixture,r=>r.fulfill({contentType:'text/html',body:
+  '<div id="messages">waiting</div><script>addEventListener("message",e=>{if(e.source===parent&&e.data?.giscus?.setConfig?.theme)document.getElementById("messages").textContent=e.data.giscus.setConfig.theme})</script>'}));
+}
+try{for(const [name,viewport] of [['desktop',{width:1365,height:900}],['mobile',{width:390,height:844}]]){const page=await browser.newPage({viewport});
+// Model public embed contracts locally; never log into GitHub or publish a test comment.
+await stubProvider(page,providerOrigin);
+let bad=[];page.on('response',r=>{if(r.url().startsWith(origin)&&r.status()>=400)bad.push(r.status()+' '+r.url());});page.on('pageerror',e=>{bad.push(e.message);console.error(name,e.message,e.stack?.split('\n')[1]);});await page.goto(origin+'/',{waitUntil:'load'});await page.locator('#recent-posts').waitFor();assert.equal(await page.title(),'李初一的博客 - DearLicy · 开源手记');
 assert(await page.locator('#home-project-deck .todayCard').count()>=2);await page.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
 assert.equal(await page.locator('#home_top').evaluate(e=>[...e.parentElement.children].filter(n=>n.id).map(n=>n.id).slice(0,2).join(',')),'bbTimeList,home_top');
 assert.equal(await page.locator('#loading-box .loading-img').getAttribute('src'),'/art/avatar.jpg');
@@ -49,14 +61,75 @@ assert(await page.locator('#post-comment .giscus-links a').count()===2);
 const giscusShell=await page.locator('#post-comment').evaluate(e=>{const r=e.getBoundingClientRect();const c=getComputedStyle(e);return {left:r.left,right:innerWidth-r.right,radius:parseFloat(c.borderRadius),padding:parseFloat(c.paddingLeft)};});
 assert(giscusShell.left>=8&&giscusShell.right>=8&&giscusShell.radius>=12&&giscusShell.padding>=12,name+' comment panel: '+JSON.stringify(giscusShell));
 const script=page.locator('#giscus-wrap script[data-repo]');
-await script.waitFor({state:'attached'});assert.equal(await script.getAttribute('data-mapping'),'pathname');assert.equal(await script.getAttribute('data-reactions-enabled'),'1');assert.match(await script.getAttribute('data-theme'),/giscus-anzhiyu-(light|dark)\.css$/);
+await script.waitFor({state:'attached'});assert.equal(await script.getAttribute('data-mapping'),'pathname');assert.equal(await script.getAttribute('data-strict'),'1');assert.equal(await script.getAttribute('data-reactions-enabled'),'1');assert.equal(await script.getAttribute('src'),loader);assert(Object.values(themes).includes(await script.getAttribute('data-theme')));
+await page.locator('#giscus-wrap iframe.giscus-frame').waitFor({state:'attached'});
+const frame=page.frameLocator('#giscus-wrap iframe.giscus-frame');
+await frame.locator('#messages').waitFor();
+for (const theme of ['dark','light']) {
+  await page.evaluate(t=>window.globalFn.themeChange.giscus(t),theme);
+  await frame.getByText(themes[theme],{exact:true}).waitFor();
+}
+// AnZhiYu's PJAX must build one iframe for the next page, remove it on non-comment pages,
+// and remount without a duplicate handler or element on return.
+await page.evaluate(()=>pjax.loadUrl('/posts/publishing/'));await page.waitForURL(origin+'/posts/publishing/');
+await page.locator('#giscus-wrap').scrollIntoViewIfNeeded();await page.frameLocator('#giscus-wrap iframe.giscus-frame').locator('#messages').waitFor();
+assert.equal(await page.locator('#giscus-wrap iframe.giscus-frame').count(),1);
+await page.evaluate(()=>pjax.loadUrl('/projects/jmora/'));await page.waitForURL(origin+'/projects/jmora/');await page.getByRole('link',{name:'正式发布记录'}).waitFor();assert.equal(await page.locator('#giscus-wrap iframe.giscus-frame').count(),0);
+await page.evaluate(()=>pjax.loadUrl('/comments/'));await page.waitForURL(origin+'/comments/');
+await page.locator('#giscus-wrap').scrollIntoViewIfNeeded();await page.frameLocator('#giscus-wrap iframe.giscus-frame').locator('#messages').waitFor();
+assert.equal(await page.locator('#giscus-wrap iframe.giscus-frame').count(),1);
+console.log(name,mode,'cross-origin embed, theme and PJAX contract OK (mock provider)');
+await page.unroute(loader);await page.route(loader,r=>r.abort('failed'));await page.goto(origin+'/comments/');
+const direct=page.locator('#post-comment .giscus-links a').first();await direct.waitFor();assert.ok((await direct.getAttribute('href')).startsWith('https://github.com/DearLicy/dearlicy.github.io/discussions'));
+assert(await page.locator('#article-container').isVisible());
 await page.goto(origin+'/projects/jmora/');assert(await page.getByRole('link',{name:'正式发布记录'}).getAttribute('href')==='https://github.com/DearLicy/JMora/releases');assert.deepEqual([...new Set(bad)],[],name+' console or resource failure');console.log(name,'OK: carousel, short notes, menu, theme cards, search, article, project, gallery, KaTeX, Mermaid and QR code');await page.close();}
+if (mode==='preview'){
+ for(const [name,viewport] of [['desktop',{width:1365,height:900}],['mobile',{width:390,height:844}]]){
+  const context=await browser.newContext({viewport});
+  const page=await context.newPage();let seen=[];
+  await stubProvider(page,stock);await stubProvider(page,worker);
+  page.on('request',r=>{if(r.url()===stock+'/client.js'||r.url()===worker+'/client.js')seen.push(r.url());});
+  async function assertProvider(expected){
+   const wrap=page.locator('#giscus-wrap');await wrap.scrollIntoViewIfNeeded();
+   const frame=wrap.frameLocator('iframe.giscus-frame');await frame.locator('#messages').waitFor();
+   assert.equal(await wrap.locator('iframe.giscus-frame').count(),1);
+   assert.equal(await wrap.locator('script[data-repo]').count(),1);
+   assert.equal(await wrap.locator('script[data-repo]').getAttribute('src'),expected+'/client.js');
+   assert.deepEqual([...new Set(seen)],[expected+'/client.js']);seen=[];
+   const expectedThemes=expected===worker?workerThemes:hostedThemes;
+   for(const tone of ['dark','light']){
+    await page.evaluate(t=>window.globalFn.themeChange.giscus(t),tone);
+    await frame.getByText(expectedThemes[tone],{exact:true}).waitFor();
+   }
+  }
+  const saved=()=>page.evaluate(key=>[sessionStorage.getItem(key),localStorage.getItem(key)],previewKey);
+  await page.goto(origin+'/comments/?comments-preview=1&comments-preview=0');await assertProvider(stock);assert.deepEqual(await saved(),[null,null]);
+  await page.goto(origin+'/projects/jmora/?comments-preview=1');assert.equal(await page.locator('#giscus-wrap').count(),0);assert.deepEqual(await saved(),[null,null]);
+  await page.goto(origin+'/comments/');await assertProvider(stock);
+  await page.goto(origin+'/comments/?comments-preview=1');await page.waitForURL(origin+'/comments/');await assertProvider(worker);assert.deepEqual(await saved(),['1',null]);
+  await page.route(worker+'/__contract_return',r=>r.fulfill({status:302,headers:{location:origin+'/comments/#callback-contract'}}));
+  await page.goto(worker+'/__contract_return');await page.waitForURL(origin+'/comments/#callback-contract');await assertProvider(worker);assert.deepEqual(await saved(),['1',null]);
+  await page.evaluate(()=>pjax.loadUrl('/posts/publishing/'));await page.waitForURL(origin+'/posts/publishing/');await assertProvider(worker);
+  const other=await context.newPage();await stubProvider(other,stock);await other.goto(origin+'/comments/');
+  await other.locator('#giscus-wrap').scrollIntoViewIfNeeded();await other.frameLocator('#giscus-wrap iframe').locator('#messages').waitFor();
+  assert.equal(await other.locator('#giscus-wrap script[data-repo]').getAttribute('src'),stock+'/client.js');
+  await other.close();
+  await page.evaluate(()=>pjax.loadUrl('/comments/?comments-preview=0'));await page.waitForURL(origin+'/comments/');await assertProvider(stock);assert.deepEqual(await saved(),[null,null]);
+  assert.equal(await page.evaluate(()=>history.state?.url),origin+'/comments/');
+  await page.goto(origin+'/posts/publishing/?comments-preview=1');await page.waitForURL(origin+'/posts/publishing/');await assertProvider(worker);
+  await page.unroute(worker+'/client.js');await page.route(worker+'/client.js',r=>r.abort('failed'));
+  await page.reload();await page.locator('#giscus-wrap').scrollIntoViewIfNeeded();assert(await page.locator('#post-comment .giscus-links a').first().isVisible());
+  assert(await page.locator('#article-container').isVisible());assert.equal(await page.locator('iframe.giscus-frame').count(),0);
+  seen=[];await page.goto(origin+'/posts/publishing/?comments-preview=0');await page.waitForURL(origin+'/posts/publishing/');await assertProvider(stock);assert.deepEqual(await saved(),[null,null]);
+  await context.close();console.log(name,'preview tabs: exact opt-in, mock cross-origin return, PJAX, opt-out, fallback and stock in separate tab OK');
+ }
+}
 const quiet=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
 await quiet.goto(origin+'/');await quiet.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
 assert.equal(await quiet.locator('#loading-box').isVisible(),false);assert.equal(await quiet.locator('#home-project-deck').evaluate(e=>e.swiper.autoplay.running),false);
 await quiet.close();
 const basic=await browser.newPage({javaScriptEnabled:false});await basic.goto(origin+'/');
 assert.equal(await basic.locator('#loading-box').isVisible(),false);assert.equal(await basic.locator('#todayCard').getAttribute('href'),'/projects/dramora/');
-assert(await basic.locator('#recent-posts .recent-post-item').first().isVisible());await basic.close();
+assert(await basic.locator('#recent-posts .recent-post-item').first().isVisible());await basic.goto(origin+'/comments/');assert(await basic.locator('#post-comment .giscus-links a').first().isVisible());assert.equal(await basic.locator('iframe.giscus-frame').count(),0);await basic.close();
 }
 finally{await browser.close();await new Promise(r=>server.close(r));}
