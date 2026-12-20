@@ -1,13 +1,33 @@
-/* Grok Bot's wordmark uses #0a0a0c. Keep semantic category/payment colors independent. */
+/* Site surfaces stay neutral; the illustration, category and payment colors are independent. */
 :root,[data-theme=light]{
+ --site-canvas:#f7f8fb;--site-grid:rgb(54 69 99 / .070);--site-grid-cell:36px;--site-focus:#424249;
  --anzhiyu-main:#0a0a0c!important;--anzhiyu-theme-deep:#29292c;--anzhiyu-theme-op:#0a0a0c14;--anzhiyu-theme-op-deep:#0a0a0cdd;
- --anzhiyu-meta-theme-color:#f6f6f7;--anzhiyu-background:#f6f6f7;--anzhiyu-card-border:#e2e2e5;
- --site-focus:#424249
+ --global-bg:var(--site-canvas);--anzhiyu-background:var(--site-canvas);--anzhiyu-meta-theme-color:var(--site-canvas);
+ --anzhiyu-card-border:#e2e2e5;
 }
 [data-theme=dark]{
+ --site-canvas:#0e1014;--site-grid:rgb(159 174 207 / .075);--site-focus:#bfc6d6;
  --anzhiyu-main:#454548!important;--anzhiyu-theme-deep:#545458;--anzhiyu-theme-op:#ffffff18;--anzhiyu-theme-op-deep:#454548eb;
- --anzhiyu-lighttext:#e0e0e3;--anzhiyu-hovertext:#e0e0e3;--site-focus:#d6d6da
+ --global-bg:var(--site-canvas);--anzhiyu-background:var(--site-canvas);--anzhiyu-meta-theme-color:var(--site-canvas);
+ --anzhiyu-card-bg:#171a20;--anzhiyu-meta-theme-post-color:#171a20;--anzhiyu-secondbg:#1d2128;--anzhiyu-card-border:#30343e;
+ --anzhiyu-lighttext:#e0e0e3;--anzhiyu-hovertext:#e0e0e3;--anzhiyu-card-btn-bg:#232730;
+ --style-border-deep-ash:1px solid #30343e;--style-border-avatar:5px solid #3b404b;
+ --hr-border:#414650;--site-dark-link-line:#747d8d;
 }
+/* Keep the grid behind the site, including routes where the theme resets this background. */
+html:root body #web_bg{
+ inset:0;width:100%;height:100%;transform:none;
+ background-color:var(--site-canvas)!important;
+ background-image:linear-gradient(90deg,var(--site-grid) 1px,transparent 1px),linear-gradient(var(--site-grid) 1px,transparent 1px)!important;
+ background-attachment:local;background-position:center top;background-repeat:repeat;
+ background-size:var(--site-grid-cell) var(--site-grid-cell);
+}
+/* The old veil turned the leaked light background into flat gray. The grid has its own dark palette. */
+html[data-theme=dark] #web_bg::before{display:none}
+@media(max-width:600px){:root{--site-grid-cell:29px}}
 :focus-visible{outline-color:var(--site-focus)!important}
+[data-theme=dark] #article-container a:not([data-fancybox=gallery],.headerlink,.cf-friends-link,.tag-Link,.btn-anzhiyu,.no-text-decoration){
+ border-bottom-color:var(--site-dark-link-line);
+}
 #about-page .native-github-stats{background:linear-gradient(125deg,#0a0a0c,#36363b)}
-:is([data-theme=dark]) #post .site-editorial .ed-kind{color:var(--anzhiyu-lighttext)}
+[data-theme=dark] #post .site-editorial .ed-kind{color:var(--anzhiyu-lighttext)}
