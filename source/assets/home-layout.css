@@ -89,3 +89,55 @@
  .dear-home #random-banner #skills-tags-group-all .tags-group-wrapper{margin-top:0}
  .dear-home #random-banner::before{background:linear-gradient(100deg,var(--anzhiyu-card-bg) 31%,transparent 70%)}
 }
+
+.site-home-empty {margin-block:15px;padding:22px;border:1px solid var(--anzhiyu-card-border);border-radius:20px;background:var(--anzhiyu-card-bg);color:var(--anzhiyu-fontcolor)}
+.site-home-empty h2 {margin:0 0 5px;font-size:1.2rem}
+.site-home-empty p {margin:0 0 8px;color:var(--anzhiyu-secondtext)}
+
+/* Based on the computed style and served stylesheet at https://hexo.anheyu.com/.
+   Desktop banner dimensions match the native AnZhiYu panels. On smaller screens
+   keep our useful project/3-category presentation since this site has no posts. */
+.dear-home #bbTimeList {height:50px;max-width:calc(1400px - 3rem);width:calc(100% - 3rem);margin:1rem auto 0;padding:.5rem 1rem;border-radius:12px}
+.dear-home #home_top {--home-radius:12px}
+.dear-home #home_top #bannerGroup, .dear-home #home_top .topGroup {border-radius:12px}
+.dear-home .topGroup .todayCard-cover {object-fit:cover}
+.dear-home .topGroup .todayCard::after {box-shadow:#000 0 -109px 133px -9px inset}
+.dear-home .home-actions .native-more {
+ display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;
+ width:125px;height:40px;padding:8px 12px;border:0;border-radius:20px;
+ cursor:pointer;white-space:nowrap;font:inherit;font-size:16px;line-height:1;
+ color:#fff;background:var(--anzhiyu-white-op,rgba(255,255,255,.24));backdrop-filter:saturate(180%) blur(20px);
+}
+.dear-home .home-actions .native-more:hover,.dear-home .home-actions .native-more:focus-visible {background:var(--anzhiyu-theme);color:var(--anzhiyu-white)}
+.dear-home .home-actions .native-more i {font-size:22px}
+.dear-home:not([data-ready=yes]) .home-actions:has(a.native-more){display:flex}
+@media(min-width:1201px){
+ .dear-home #home_top {width:100%;max-width:1400px;margin:0 auto;padding-inline:1.5rem;overflow:hidden}
+ .dear-home #home_top .swiper_container_card {display:flex!important;align-items:stretch;justify-content:space-around;gap:0;margin:1rem auto 0}
+ .dear-home #home_top #bannerGroup {display:flex!important;flex-direction:column;align-items:stretch;gap:0;flex:none;width:calc(100% - 600px - 2rem);height:340px}
+ .dear-home #home_top .topGroup {width:calc(600px + 1.5rem);height:340px;flex:none;border-radius:0;padding-inline-start:.5rem}
+ .dear-home #home-project-deck {border-radius:12px}
+ .dear-home #home_top #random-banner {height:76%;margin:0 0 .5rem;border-radius:12px;min-height:0}
+ .dear-home #home_top .banners-title {top:2.9rem;left:3rem}
+ .dear-home #home_top .banners-title-big {font-size:36px;line-height:1;font-weight:700;margin-bottom:8px}
+ .dear-home #home_top .banners-title-small {font-size:12px;line-height:1;letter-spacing:normal;margin:8px 0 .5rem}
+ .dear-home #random-banner #skills-tags-group-all {position:static;left:auto;width:auto;transform:rotate(-30deg)}
+ .dear-home #random-banner #skills-tags-group-all .tags-group-wrapper {margin-top:7rem}
+ .dear-home #random-banner::before {display:none}
+ .dear-home #home_top .categoryGroup {height:24%;gap:0;justify-content:space-between;min-height:0}
+ .dear-home #home_top .categoryItem {flex:0 1 auto;width:calc(33.3333% - .33rem);margin-inline-end:.5rem;transition:width .8s cubic-bezier(.65,.15,.37,1.19);border-radius:12px}
+ .dear-home #home_top .categoryItem:last-child {margin-inline-end:0}
+ .dear-home #home_top .categoryItem:is(:hover,:focus-within) {width:50%}
+ .dear-home #home_top .categoryButton {display:block;padding:0;line-height:4rem}
+ .dear-home #home_top .categoryButtonText {padding-left:21px;font-size:1.1rem}
+ .dear-home .topGroup .todayCard-info {left:2rem;bottom:2rem;max-width:60%}
+ .dear-home .topGroup .todayCard-title {font-size:28px;line-height:36px}
+ .dear-home .home-actions {inset-inline-end:2rem;inset-block-end:2rem}
+}
+@media(max-width:1200px){
+ .dear-home #bbTimeList{margin:0 1.5rem;width:auto;max-width:100%}
+}
+@media(max-width:768px){
+ .dear-home .home-actions .native-more{width:auto;height:36px;padding:6px 10px;gap:4px;font-size:13px}
+ .dear-home .home-actions .native-more i{font-size:16px}
+}

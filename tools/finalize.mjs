@@ -1,5 +1,6 @@
 // Upstream remains unmodified. Only apply documented integration fixes to generated output.
 import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
+import {refreshGithubProfile} from './refresh-github-profile.mjs';
 import {configureComments,configureCommentSearch} from './comment-provider.mjs';
 const out='public',dest=(p)=>path.join(out,p),copy=(src,p)=>{fs.mkdirSync(path.dirname(dest(p)),{recursive:true});fs.copyFileSync(src,dest(p));};
 const list=['pjax/pjax.min.js','vanilla-lazyload/dist/lazyload.iife.min.js','medium-zoom/dist/medium-zoom.min.js','node-snackbar/dist/snackbar.min.css','node-snackbar/dist/snackbar.min.js','flickr-justified-gallery/dist/fjGallery.min.js','flickr-justified-gallery/dist/fjGallery.css','anzhiyu-theme-static/waterfall/waterfall.js','anzhiyu-theme-static/accesskey/accesskey.js','anzhiyu-theme-static/gsap/gsap.min.js','anzhiyu-theme-static/countup/countup.js','mermaid/dist/mermaid.min.js','katex/dist/katex.min.css','katex/dist/contrib/copy-tex.min.js'];
@@ -8,7 +9,43 @@ const icon='anzhiyu-theme-static/icon';for(const file of fs.readdirSync('node_mo
 for(const name of fs.readdirSync('node_modules/katex/dist/fonts'))copy('node_modules/katex/dist/fonts/'+name,'pluginsSrc/katex/dist/fonts/'+name);
 copy('node_modules/qrcodejs/qrcode.min.js','vendor/qrcode.js');copy('node_modules/anzhiyu-theme-static/swiper/swiper.min.css','vendor/swiper.css');copy('node_modules/anzhiyu-theme-static/swiper/swiper.min.js','vendor/swiper.js');
 for(const name of ['pjax','vanilla-lazyload','medium-zoom','node-snackbar','flickr-justified-gallery','qrcodejs','katex','mermaid','anzhiyu-theme-static','hexo-theme-anzhiyu'])for(const fn of fs.readdirSync('node_modules/'+name).filter(x=>/^(license|licence|copying|notice)(\.|$)/i.test(x)))copy('node_modules/'+name+'/'+fn,'licenses/'+name+'/'+fn);
-const sample=fs.readdirSync(dest('posts')).map(slug=>dest('posts/'+slug+'/index.html')).find(file=>fs.existsSync(file));
+const sample=(fs.existsSync(dest('posts'))?fs.readdirSync(dest('posts')):[]).map(slug=>dest('posts/'+slug+'/index.html')).find(file=>fs.existsSync(file));
+// Hexo's archive generator can omit the index while there are no published articles.
+if(!sample&&!fs.existsSync(dest('archives/index.html'))){
+ const template=load(fs.readFileSync(dest('categories/index.html'),'utf8'));
+ template('title').text('归档 | 李初一');
+ template('link[rel=canonical],meta[property="og:url"]').each((_,el)=>{
+   const item=template(el);item.attr(el.name==='link'?'href':'content','https://dearlicy.github.io/archives/');
+ });
+ template('meta[property="og:title"]').attr('content','归档 | 李初一');
+ template('#page h1').first().text('归档');
+ template('#article-container').html('<p>暂无已发布文章。</p>');
+ fs.mkdirSync(dest('archives'),{recursive:true});fs.writeFileSync(dest('archives/index.html'),template.html());
+}
+// Keep the three native home shortcuts useful without publishing placeholder articles.
+for(const category of ['技术教程','项目推荐','AI相关']){
+ const rel='categories/'+category+'/index.html';
+ if(fs.existsSync(dest(rel)))continue;
+ const template=load(fs.readFileSync(dest('categories/index.html'),'utf8'));
+ template('title').text(category+' | 李初一');
+ const url='https://dearlicy.github.io/categories/'+encodeURIComponent(category)+'/';
+ template('link[rel=canonical]').attr('href',url);
+ template('meta[property="og:url"]').attr('content',url);
+ template('meta[property="og:title"]').attr('content',category+' | 李初一');
+ template('#page h1').first().text(category);
+ template('#tag-page-tags').empty().append(template('<p>').addClass('site-collection-empty').text('此分类暂无文章。'));
+ fs.mkdirSync(path.dirname(dest(rel)),{recursive:true});fs.writeFileSync(dest(rel),template.html());
+}
+if(!sample&&!fs.existsSync(dest('atom.xml'))){
+ fs.writeFileSync(dest('atom.xml'),`<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>李初一</title><id>https://dearlicy.github.io/</id><link href="https://dearlicy.github.io/"/><link rel="self" href="https://dearlicy.github.io/atom.xml"/><updated>2026-12-20T00:00:00Z</updated><author><name>李初一</name></author></feed>
+`);
+}
+const pinnedGithub=JSON.parse(fs.readFileSync('source/_data/github-profile.json','utf8'));
+const freshGithub=process.env.GITHUB_ACTIONS==='true'?await refreshGithubProfile():null;
+const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
+const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
+const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
 const recentCard=sample?load(fs.readFileSync(sample,'utf8'))('.card-recent-post').first().toString():'';
 for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.html'))){let html=fs.readFileSync(dest(file),'utf8');const $=load(html,{decodeEntities:false});
   $('meta[name=viewport]').attr('content','width=device-width, initial-scale=1');
@@ -23,10 +60,16 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   $('.personalities,.myphoto,.game-yuanshen,.comic-content,.like-music').remove();
   $('#about-page > .author-content').filter((_, item)=>!$(item).children().length).remove();
   if(file==='index.html'&&recentCard)$('#aside-content .card-announcement').after(recentCard);
+  // GitHub bio is plain text, not trusted HTML. Keep one description instead of a second site slogan.
+  const profileCard=$('.card-info');
+  profileCard.find('.author-info__description').remove();
+  profileCard.find('.author-info__name').text(profileName);
+  profileCard.find('.author-info__desc').text(profileBio);
+  profileCard.find('.author-info-avatar img.avatar-img').attr('alt',profileName+' 的 GitHub 头像');
   const interaction=$('#card-newest-comments');
   interaction.find('.author-content-item-title').text('留言与讨论');
   interaction.find('.aside-list').empty().append('<p>文章评论由 GitHub Discussions 提供。</p><a href="/comments/">打开留言板</a> · <a href="https://github.com/DearLicy/dearlicy.github.io/discussions?discussions_q=sort%3Aupdated">在 GitHub 查看讨论</a>');
-  $('#keyboard-tips .keybordItem').each((_, item)=>{const key=$(item).find('.key').text().trim().split(' ').pop();if(key==='M')$(item).remove();if(key==='F')$(item).find('.keyContent .content').text('站点短记');});
+  $('#keyboard-tips .keybordItem').each((_, item)=>{const key=$(item).find('.key').text().trim().split(' ').pop();if(key==='M')$(item).remove();if(key==='F')$(item).find('.keyContent .content').text('朋友圈');});
   const digest=$('#bbTimeList');
   if(digest.length){digest.find('a').attr('href','/essay/');digest.find('.bber-gotobb').attr('aria-label','查看全部站点短记');digest.find('.bber-logo').attr('title','站点短记');}
   if($('.mermaid-wrap').length){$('script').filter((_,el)=>$(el).text().includes('const mermaidDefinition')).each((_,el)=>{$(el).text($(el).text().replace("const mermaidSrc = item.firstElementChild","item.querySelectorAll('svg').forEach(svg=>svg.remove());\n        const mermaidSrc = item.firstElementChild"));});}
@@ -41,13 +84,27 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
     links.append($('<a>').attr({href:url+'?discussions_q='+encodeURIComponent('in:title "'+term+'"'),title:'到 GitHub 查看这个页面的讨论'}).text('GitHub 讨论'));
     links.append($('<a>').attr('href','/privacy/').text('隐私'));
   }
+  if(!sample){
+   const notice={'archives/index.html':'暂无已发布文章。','tags/index.html':'暂无标签。','categories/index.html':'暂无分类。'}[file];
+   if(notice){
+     const box=$('#article-container,#tag-page-tags').first();
+     (box.length?box.empty():$('#page')).append($('<p>').addClass('site-collection-empty').text(notice));
+   }
+   $('#randomPost_button,#nav [title*="随机"],#rightMenu a[onclick*="toRandomPost"]').remove();
+  }
+  // Configured home topics are available when they have real posts.
+  $('a[href^="/categories/"]').each((_,el)=>{
+    const link=$(el), value=link.attr('href');
+    if(value==='/categories/')return;
+    let local;try{local=decodeURIComponent(value)}catch{return}
+    if(!fs.existsSync(dest(local.replace(/^\//,'')+'index.html')))link.closest('.categoryBar-list-item,.categoryItem').remove(),link.remove();
+  });
   configureComments($,file);
   fs.writeFileSync(dest(file),$.html());
 }
 configureCommentSearch(dest('search.xml'));
 const main=fs.readFileSync(dest('js/main.js'),'utf8');
 fs.writeFileSync(dest('js/main.js'),main
-  .replace('pjax.loadUrl("/fcircle/");','pjax.loadUrl("/essay/");')
   .replace('anzhiyu.musicToggle();\n              break;','if (GLOBAL_CONFIG.navMusic) anzhiyu.musicToggle();\n              break;')
   .replace('if (GLOBAL_CONFIG_SITE.postMainColor) {\n        let value = GLOBAL_CONFIG_SITE.postMainColor;',
   'if (GLOBAL_CONFIG_SITE.postMainColor || GLOBAL_CONFIG.mainTone.mode === "local") {\n        let value = GLOBAL_CONFIG_SITE.postMainColor || "#425aef";'));

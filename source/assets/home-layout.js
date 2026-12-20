@@ -9,8 +9,8 @@
     if(document.hidden || reduced.matches || focused() || hovered() || panel.dataset.mode!=='cover') swiper.autoplay.stop();
     else swiper.autoplay.start();};
   const grid=(isGrid,focus=false)=>{
-    panel.dataset.mode=isGrid?'grid':'cover';more.setAttribute('aria-expanded',String(isGrid));
-    rail.inert=!isGrid;deck.inert=isGrid;
+    panel.dataset.mode=isGrid?'grid':'cover';more?.setAttribute('aria-expanded',String(isGrid));
+    if(rail)rail.inert=!isGrid;deck.inert=isGrid;
     if(focus)(isGrid?panel.querySelector('[data-hero=back]'):more)?.focus();
     play();
   };
@@ -23,11 +23,14 @@
   }
   panel.addEventListener('click',e=>{
     switch(e.target.closest('[data-hero]')?.dataset.hero){
-      case 'next': swiper?.slideNext();break;case 'prev': swiper?.slidePrev();break;
       case 'more':grid(true,true);break;case 'back':grid(false,true);break;
     }
   });
-  panel.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.dataset.mode==='grid'){e.preventDefault();grid(false,true);}});
+  panel.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&panel.dataset.mode==='grid'){e.preventDefault();grid(false,true);return;}
+    if(!swiper||panel.dataset.mode!=='cover'||!deck.contains(e.target)||e.metaKey||e.altKey||e.ctrlKey||e.shiftKey)return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();if(e.key==='ArrowLeft')swiper.slidePrev();else swiper.slideNext();}
+  });
   ['mouseenter','mouseleave','focusin'].forEach(type=>panel.addEventListener(type,play));
   panel.addEventListener('focusout',()=>requestAnimationFrame(play));
   const motion=()=>{if(swiper)swiper.params.speed=reduced.matches?0:380;play();};
@@ -35,7 +38,7 @@
   document.addEventListener('pjax:send',()=>{cleanup=true;document.removeEventListener('visibilitychange',play);reduced.removeEventListener('change',motion);swiper?.destroy(true,true);},{once:true});
   home.dataset.ready='yes';grid(false);
   home.querySelector('#random-hover')?.addEventListener('click',e=>{
-    if(typeof window.toRandomPost==='function'&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();e.stopPropagation();window.toRandomPost();}
+    if(!e.currentTarget.dataset.friendCircle&&typeof window.toRandomPost==='function'&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();e.stopPropagation();window.toRandomPost();}
   });
   const greeting=home.querySelector('#author-info__sayhi');
   if(greeting){greeting.setAttribute('role','button');greeting.tabIndex=0;greeting.addEventListener('keydown',e=>{
@@ -45,7 +48,7 @@
   // Complete single-page feeds can be filtered instantly; paginated archives use the real category route.
   const tabs=home.querySelector('#catalog-list'), feed=home.querySelector('#recent-posts');
   const posts=[...feed.querySelectorAll(':scope > .recent-post-item')];
-  if(!feed.querySelector('#pagination a.page-number,#pagination a.extend')) {
+  if(tabs&&posts.length&&!feed.querySelector('#pagination a.page-number,#pagination a.extend')) {
     tabs.addEventListener('click',e=>{
       const a=e.target.closest('a[data-topic]');if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
       e.preventDefault();e.stopPropagation();

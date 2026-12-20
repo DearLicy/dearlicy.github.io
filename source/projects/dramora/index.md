@@ -14,4 +14,4 @@ title: "果幕 · Dramora"
 - [自动化运行记录](https://github.com/DearLicy/Dramora/actions)
 
 ## 延伸阅读
-[阅读项目手记](/posts/dramora/) · [返回项目索引](/projects/)
+[返回项目索引](/projects/)

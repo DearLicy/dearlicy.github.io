@@ -7,17 +7,14 @@
     },
     "探索": {
       "项目": "/projects/ || anzhiyu-icon-box-archive",
-      "相册": "/album/ || anzhiyu-icon-images",
-      "站点短记": "/essay/ || anzhiyu-icon-lightbulb",
-      "相关链接": "/link/ || anzhiyu-icon-link",
-      "站点工具箱": "/toolbox/ || anzhiyu-icon-book"
+      "站点短记": "/essay/ || anzhiyu-icon-lightbulb"
     },
-    "关于": {
-      "关于本站": "/about/ || anzhiyu-icon-paper-plane",
-      "订阅": "/atom.xml || anzhiyu-icon-rss",
-      "留言讨论": "/comments/ || anzhiyu-icon-message",
-      "随机文章": "javascript:toRandomPost() || anzhiyu-icon-paper-plane"
-    }
+    "友联": {
+      "友人帐": "/link/ || anzhiyu-icon-link",
+      "朋友圈": "/fcircle/ || anzhiyu-icon-rss",
+      "留言板": "/comments/ || anzhiyu-icon-message"
+    },
+    "关于": "/about/ || anzhiyu-icon-paper-plane"
   },
   "nav": {
     "enable": true,
@@ -28,14 +25,9 @@
         "title": "网站",
         "item": [
           {
-            "name": "首页",
-            "link": "/",
-            "icon": "/art/mark.svg"
-          },
-          {
-            "name": "GitHub",
-            "link": "https://github.com/DearLicy",
-            "icon": "/art/avatar.jpg"
+            "name": "AI中转站",
+            "link": "https://www.akucb.com/",
+            "icon": "/art/akucb.png"
           }
         ]
       },
@@ -45,12 +37,12 @@
           {
             "name": "果幕 · Dramora",
             "link": "/projects/dramora/",
-            "icon": "/art/dramora.svg"
+            "icon": "/art/dramora-app.png"
           },
           {
             "name": "JMora",
             "link": "/projects/jmora/",
-            "icon": "/art/jmora.svg"
+            "icon": "/art/jmora-app.png"
           }
         ]
       }
@@ -141,7 +133,7 @@
     },
     "card_author": {
       "enable": true,
-      "description": "开源项目、技术教程与 AI 手记。",
+      "description": "",
       "name_link": "/about/"
     },
     "card_announcement": {
@@ -267,12 +259,25 @@
               "link": "/projects/"
             },
             {
-              "title": "相册",
-              "link": "/album/"
-            },
-            {
               "title": "站点短记",
               "link": "/essay/"
+            }
+          ]
+        },
+        {
+          "title": "友联",
+          "links": [
+            {
+              "title": "友人帐",
+              "link": "/link/"
+            },
+            {
+              "title": "朋友圈",
+              "link": "/fcircle/"
+            },
+            {
+              "title": "留言板",
+              "link": "/comments/"
             }
           ]
         },
@@ -282,14 +287,6 @@
             {
               "title": "关于",
               "link": "/about/"
-            },
-            {
-              "title": "工具箱",
-              "link": "/toolbox/"
-            },
-            {
-              "title": "留言",
-              "link": "/comments/"
             }
           ]
         },
@@ -401,7 +398,7 @@
   },
   "inject": {
     "head": [
-      "<link rel=\"alternate\" type=\"application/atom+xml\" href=\"/atom.xml\" title=\"李初一的博客\">",
+      "<link rel=\"alternate\" type=\"application/atom+xml\" href=\"/atom.xml\" title=\"李初一\">",
       "<link rel=\"stylesheet\" href=\"/assets/a11y.css\">",
       "<link rel=\"stylesheet\" href=\"/assets/comment-shell.css\">",
       "<noscript><style>#loading-box{display:none!important}</style></noscript>"

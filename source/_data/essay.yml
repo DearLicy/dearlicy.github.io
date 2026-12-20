@@ -3,8 +3,8 @@
     "title": "站点短记",
     "subTitle": "在建站现场",
     "tips": "仅记录本站实际采用的设计和工具。",
-    "buttonText": "阅读发布笔记",
-    "buttonLink": "/posts/publishing/",
+    "buttonText": "查看项目",
+    "buttonLink": "/projects/",
     "top_background": "/art/journal.svg",
     "home_essay": true,
     "limit": 20,
@@ -15,19 +15,9 @@
         "link": "/comments/"
       },
       {
-        "content": "站内搜索使用本站的静态索引，阅读无需账户。",
-        "date": "2026-12-20T05:46:00+08:00",
-        "link": "/posts/publishing/"
-      },
-      {
         "content": "果幕和 JMora 都有独立项目页，集中列出源码与发布记录。",
         "date": "2026-12-20T05:45:00+08:00",
         "link": "/projects/"
-      },
-      {
-        "content": "主题与站点内容分开维护。升级时无需把个人文章重新塞回主题目录。",
-        "date": "2026-12-20T05:44:00+08:00",
-        "link": "/posts/publishing/"
       }
     ]
   }

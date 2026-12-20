@@ -1,6 +1,6 @@
 import {mode,origin,stock,worker,themes,previewKey,legacyNoticeInSearch} from './comment-provider.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
-const root='public',site='https://dearlicy.github.io';const routes=['','about/','toolbox/','privacy/','comments/','projects/','projects/dramora/','projects/jmora/','tags/','archives/','categories/','categories/技术教程/','categories/项目推荐/','categories/AI相关/','posts/publishing/','posts/dramora/','posts/jmora/','posts/checking-ai-notes/','link/','album/','album/covers/','essay/','404.html','atom.xml','sitemap.xml','search.xml','assets/comment-shell.css','assets/giscus-anzhiyu-light.css','assets/giscus-anzhiyu-dark.css','robots.txt','.nojekyll'];
+const root='public',site='https://dearlicy.github.io';const routes=['','about/','privacy/','comments/','projects/','projects/dramora/','projects/jmora/','tags/','archives/','categories/','link/','fcircle/','essay/','404.html','atom.xml','sitemap.xml','search.xml','assets/comment-shell.css','assets/friend-circle.css','art/akucb.png','art/dramora-app.png','art/jmora-app.png','assets/giscus-anzhiyu-light.css','assets/giscus-anzhiyu-dark.css','robots.txt','.nojekyll'];
 function exists(str){return fs.existsSync(path.join(root,str))||fs.existsSync(path.join(root,str,'index.html'))}for(const route of routes)assert(exists(route),route);
 const pages=fs.readdirSync(root,{recursive:true}).filter(x=>x.endsWith('.html'));const broken=new Set();for(const file of pages){const html=fs.readFileSync(path.join(root,file),'utf8'),$=load(html);
 assert($('meta[name=viewport]').length===1,file);assert(!/qrcode-weichat|qrcode-alipay|cdn\.cbd\.int\/qrcodejs|安知鱼图床/.test(html),file+' contains demo payment or external script');assert($('html').attr('lang'),file); const shouldComment=file.startsWith('posts/') || file==='comments/index.html';assert.equal($('#giscus-wrap').length,shouldComment?1:0,file+' comment scope');if(shouldComment)for(const setting of ['R_kgDOWaD1jg','DIC_kwDOWaD1js4DN4bM','pathname','Announcements',themes.light,themes.dark,'giscus-links'])assert(html.includes(setting),file+' missing '+setting);
@@ -40,4 +40,23 @@ for(const file of ['search.xml','atom.xml','sitemap.xml']){
  if(mode!=='hosted')assert(!xml.includes(legacyNoticeInSearch),file+' stale hosted privacy excerpt');
  if(file==='search.xml')assert.equal(xml.includes('主动启用测试的标签页会改从 Cloudflare Workers'),mode==='preview','correct indexed preview notice');
 }
-assert.equal(broken.size,0,[...broken].join('\n'));assert(fs.readFileSync(root+'/search.xml','utf8').includes('GitHub Pages'));assert(fs.readFileSync(root+'/atom.xml','utf8').includes('<entry>'));console.log('Verified',pages.length,'HTML pages, all mapped internal href/src, taxonomy, feed, sitemap and search.');
+assert.equal(broken.size,0,[...broken].join('\n'));assert(fs.readFileSync(root+'/search.xml','utf8').includes('GitHub Pages'));const homeNav=load(fs.readFileSync(root+'/index.html','utf8'));
+const logoLinks=[['https://www.akucb.com/','/art/akucb.png'],['/projects/dramora/','/art/dramora-app.png'],['/projects/jmora/','/art/jmora-app.png']];
+for(const [href,asset] of logoLinks){
+ const icons=homeNav('#nav a[href="'+href+'"] img').toArray();
+ assert(icons.some(el=>[homeNav(el).attr('src'),homeNav(el).attr('data-lazy-src')].includes(asset)),href+' uses the official favicon or launcher icon');
+}
+assert.equal(homeNav('#site-name').text().trim().replace(/\uE000-\uF8FF/g,'' ).startsWith('李初一'),true);
+assert.equal(homeNav('.author-info__desc').text().includes('DearLicy · 开源手记'),false);
+const postFiles=pages.filter(f=>f.startsWith('posts/'));
+const feed=fs.readFileSync(root+'/atom.xml','utf8');
+assert.equal(feed.includes('<entry>'),postFiles.length>0,'feed matches published article state');
+if(!postFiles.length){
+ const home=load(fs.readFileSync(root+'/index.html','utf8'));
+ assert(home('.site-home-empty').text().includes('暂无文章'));
+ const tags=load(fs.readFileSync(root+'/tags/index.html','utf8'));
+ assert(tags('.site-collection-empty').text().includes('暂无标签'));
+ assert(!fs.readFileSync(root+'/search.xml','utf8').includes('<url>/posts/'));
+}
+for(const route of ['album/','album/covers/','toolbox/'])assert(!exists(route),'retired route '+route);
+console.log('Verified',pages.length,'HTML pages, all mapped internal href/src, taxonomy, feed, sitemap and search.');

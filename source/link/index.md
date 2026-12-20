@@ -1,6 +1,6 @@
 ---
 comments: false
-title: "友情链接"
+title: "友人帐"
 type: "link"
 ---
 

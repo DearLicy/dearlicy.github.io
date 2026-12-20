@@ -14,4 +14,4 @@ title: "JMora"
 - [自动化运行记录](https://github.com/DearLicy/JMora/actions)
 
 ## 延伸阅读
-[阅读项目手记](/posts/jmora/) · [返回项目索引](/projects/)
+[返回项目索引](/projects/)

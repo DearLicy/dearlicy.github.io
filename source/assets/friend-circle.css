@@ -1,0 +1,8 @@
+.friend-circle {display:grid;gap:15px}
+.friend-circle-hero,.friend-circle-list {padding:clamp(18px,4vw,32px);border-radius:20px;border:1px solid var(--anzhiyu-card-border);background:var(--anzhiyu-card-bg)}
+.friend-circle-hero {background:var(--anzhiyu-secondbg);border-color:var(--anzhiyu-card-border)}
+.friend-circle-hero > span {font-size:.85rem;color:var(--anzhiyu-lighttext);font-weight:700}
+#article-container .friend-circle h2 {margin:4px 0 10px;padding:0}
+#article-container .friend-circle p {margin:0;color:var(--anzhiyu-secondtext)}
+.friend-circle-links {display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+#article-container .friend-circle-links a {display:inline-block;padding:5px 12px;border-radius:20px;border:1px solid var(--anzhiyu-card-border);background:var(--anzhiyu-card-bg)}
