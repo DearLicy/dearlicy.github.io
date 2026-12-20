@@ -4,3 +4,10 @@
 
 /* These upstream context-menu items require a music/other comment provider. */
 #rightMenu #menu-searchBaidu,#rightMenu #menu-commenttext,#rightMenu #menu-commentBarrage,#rightMenu [id^="menu-music-"]{display:none!important}
+
+/* The upstream full-screen avatar is decorative, never a click/keyboard gate.
+   Skipped entirely when motion is reduced or scripting is disabled. */
+#loading-box .loading-bg{pointer-events:none;animation:dear-loading-release 1.8s steps(1,end) forwards}
+#loading-box.loaded .loading-bg{animation:none;visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .2s}
+@keyframes dear-loading-release{from{visibility:visible}to{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#loading-box{display:none!important}}

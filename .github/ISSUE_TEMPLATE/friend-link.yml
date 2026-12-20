@@ -1,0 +1,15 @@
+name: 友情链接申请
+description: 提交一个公开的 HTTPS 站点；自动获取网站资料和图标，站长确认后展示。
+title: "[友链] "
+body:
+  - type: markdown
+    attributes:
+      value: "仅提交希望公开收录的网址，请勿填写邮箱、密码、访问令牌或私密链接。"
+  - type: input
+    id: homepage
+    attributes:
+      label: 网站地址
+      description: 公开的 HTTPS 首页，支持子目录，不含查询参数或锚点。
+      placeholder: https://example.com/
+    validations:
+      required: true

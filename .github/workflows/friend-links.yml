@@ -1,0 +1,124 @@
+name: 友链申请、预览与审核
+on:
+  push:
+    branches: [main]
+    paths: ['tools/friends/**', '.github/workflows/friend-links.yml', '.github/ISSUE_TEMPLATE/friend-link.yml']
+  pull_request:
+    paths: ['tools/friends/**', '.github/workflows/friend-links.yml', '.github/ISSUE_TEMPLATE/friend-link.yml']
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+permissions: {}
+jobs:
+  tests:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exercise only offline fixtures
+        run: |
+          if ! /usr/bin/python3 -c 'import PIL'; then
+            sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y python3-pil
+          fi
+          /usr/bin/python3 -m unittest discover -s tools/friends -p 'test_*.py' -v
+  gate:
+    if: github.event_name == 'issues' && startsWith(github.event.issue.title, '[友链]') && github.event.issue.state == 'open'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Enforce hourly limits and edit cooldown
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/friends/manage.py gate
+  scrape:
+    needs: gate
+    if: needs.gate.outputs.ready == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    concurrency:
+      group: friend-scrape-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+    outputs:
+      payload: ${{ steps.read.outputs.payload }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Prepare the metadata reader (Ubuntu-maintained Pillow)
+        run: |
+          if ! /usr/bin/python3 -c 'import PIL'; then
+            sudo apt-get update -qq && sudo apt-get install --no-install-recommends -y python3-pil
+          fi
+      - name: Read public site without GitHub credentials
+        id: read
+        run: /usr/bin/python3 tools/friends/manage.py preview
+  respond:
+    needs: scrape
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Publish or refresh the pending preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAYLOAD: ${{ needs.scrape.outputs.payload }}
+        run: python3 tools/friends/manage.py reply
+  approve:
+    if: github.event_name == 'issue_comment' && !github.event.issue.pull_request && github.event.issue.state == 'open' && github.event.comment.user.login == github.repository_owner && github.event.comment.author_association == 'OWNER' && startsWith(github.event.comment.body, '/friend-approve ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    concurrency:
+      group: friend-approve-${{ github.event.issue.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      issues: read
+      actions: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - name: Commit only owner-reviewed metadata and local icon
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git switch --detach --force origin/main
+            python3 tools/friends/manage.py approve
+            git add -- source/_data/link.yml
+            if test -d source/art/friends; then git add -- source/art/friends; fi
+            git commit -m 'blog: add reviewed friend link'
+            if git push origin HEAD:refs/heads/main; then
+              gh workflow run pages.yml --ref main
+              exit 0
+            fi
+            # Fresh runner checkout only. Never force-push or overwrite a remote change.
+            sleep 2
+          done
+          exit 1

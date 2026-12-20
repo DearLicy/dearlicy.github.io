@@ -117,9 +117,15 @@
       }
     ],
     "swiper": {
-      "enable": true,
+      "enable": false,
       "swiper_css": "/vendor/swiper.css",
       "swiper_js": "/vendor/swiper.js"
+    },
+    "banner": {
+      "tips": "项目推荐 · 短剧客户端",
+      "title": "果幕 Dramora",
+      "image": "/art/home-cinema.svg",
+      "link": "/projects/dramora/"
     }
   },
   "peoplecanvas": {
@@ -141,6 +147,11 @@
     "card_announcement": {
       "enable": true,
       "content": "博客沿用官方安知鱼主题。可从首页推荐、项目详情和站点短记开始浏览。"
+    },
+    "card_webinfo": {
+      "enable": true,
+      "post_count": true,
+      "last_push_date": true
     }
   },
   "index_post_content": {
@@ -173,7 +184,9 @@
     "url": "https://github.com/DearLicy/dearlicy.github.io/edit/main/source/"
   },
   "preloader": {
-    "enable": false
+    "enable": true,
+    "source": 1,
+    "avatar": "/art/avatar.jpg"
   },
   "footer": {
     "owner": {
@@ -390,7 +403,8 @@
     "head": [
       "<link rel=\"alternate\" type=\"application/atom+xml\" href=\"/atom.xml\" title=\"李初一的博客\">",
       "<link rel=\"stylesheet\" href=\"/assets/a11y.css\">",
-      "<link rel=\"stylesheet\" href=\"/assets/comment-shell.css\">"
+      "<link rel=\"stylesheet\" href=\"/assets/comment-shell.css\">",
+      "<noscript><style>#loading-box{display:none!important}</style></noscript>"
     ]
   },
   "comments": {
@@ -450,5 +464,14 @@
   "linkPageTop": {
     "enable": true,
     "title": "本站使用的工具与主题"
+  },
+  "author_status": {
+    "enable": true,
+    "statusImg": "",
+    "skills": [
+      "在写开源手记",
+      "果幕与 JMora 项目现场",
+      "分享技术教程"
+    ]
   }
 }

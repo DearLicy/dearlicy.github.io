@@ -2,23 +2,31 @@ import {chromium} from 'playwright';import {createServer} from 'node:http';impor
 const root=path.resolve('public');const server=createServer((req,res)=>{let pathname;try{pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname)}catch{res.writeHead(400).end();return}let f=path.resolve(root,'.'+pathname);if(f!==root&&!f.startsWith(root+path.sep)){res.writeHead(403).end();return}if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');if(!fs.existsSync(f)) {res.writeHead(404).end();return}res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.xml':'text/xml','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'})[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(res)});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
 try{for(const [name,viewport] of [['desktop',{width:1365,height:900}],['mobile',{width:390,height:844}]]){const page=await browser.newPage({viewport});let bad=[];page.on('response',r=>{if(r.url().startsWith(origin)&&r.status()>=400)bad.push(r.status()+' '+r.url());});page.on('pageerror',e=>{bad.push(e.message);console.error(name,e.message,e.stack?.split('\n')[1]);});await page.goto(origin+'/',{waitUntil:'load'});await page.locator('#recent-posts').waitFor();assert.equal(await page.title(),'李初一的博客 - DearLicy · 开源手记');
-assert(await page.locator('.blog-slider__item').count()>=2);await page.waitForFunction(()=>document.querySelector('.blog-slider')?.swiper?.initialized||document.querySelector('.blog-slider .swiper-slide-active'));assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+assert(await page.locator('#home-project-deck .todayCard').count()>=2);await page.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
+assert.equal(await page.locator('#home_top').evaluate(e=>[...e.parentElement.children].filter(n=>n.id).map(n=>n.id).slice(0,2).join(',')),'bbTimeList,home_top');
+assert.equal(await page.locator('#loading-box .loading-img').getAttribute('src'),'/art/avatar.jpg');
+await page.waitForFunction(()=>document.querySelector('#loading-box')?.classList.contains('loaded'));
+await page.waitForFunction(()=>getComputedStyle(document.querySelector('#loading-box .loading-bg')).visibility==='hidden');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
 assert(await page.locator('#bbtalk .swiper-slide').count()>=3);await page.waitForFunction(()=>document.querySelector('#bbtalk')?.swiper?.initialized);
 await page.locator('#footer_deal').waitFor({state:'attached'});assert.equal(await page.locator('#anzhiyu-footer .footer-group').count(),4);
 if(name==='desktop'){await page.locator('.card-announcement').waitFor();assert(await page.locator('.card-recent-post a.title').count()>=3);await page.locator('#runtimeshow').waitFor({state:'attached'});await page.locator('[for="center-console"]').click();await page.locator('#card-newest-comments a[href="/comments/"]').waitFor();await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('#center-console').checked);await page.keyboard.down('Shift');await page.locator('#keyboard-tips.show').waitFor();await page.keyboard.up('Shift');}
 else{await page.locator('#toggle-menu').click();await page.waitForFunction(()=>document.querySelector('#sidebar-menus')?.classList.contains('open'));await page.locator('#menu-mask').click({position:{x:30,y:30}});}
-if(name==='desktop'){
- assert.match(await page.locator('#swiper_container .swiper-slide-active img').getAttribute('src'),/home-(cinema|reader)\.svg$/);
- const first=await page.locator('#swiper_container').evaluate(e=>e.swiper.realIndex);
- await page.mouse.move(0,0);await page.waitForFunction(i=>document.querySelector('#swiper_container').swiper.realIndex!==i,first,{timeout:8500});
- const left=await page.locator('#bannerGroup').boundingBox(), right=await page.locator('#swiper_container_blog').boundingBox();
- assert(Math.abs(left.width-right.width)<4 && Math.abs(left.y-right.y)<2,'balanced author-style panels');
+{
+ assert.match(await page.locator('#home-project-deck .swiper-slide-active img').getAttribute('src'),/home-(cinema|reader)\.svg$/);
+ await page.locator('#home-project-deck').scrollIntoViewIfNeeded();
+ const first=await page.locator('#home-project-deck').evaluate(e=>e.swiper.realIndex);
+ await page.mouse.move(0,0);await page.waitForFunction(i=>document.querySelector('#home-project-deck').swiper.realIndex!==i,first,{timeout:8500});
+ const left=await page.locator('#bannerGroup').boundingBox(), right=await page.locator('#home_top .topGroup').boundingBox();
+ if(name==='desktop')assert(Math.abs(left.width-right.width)<4 && Math.abs(left.y-right.y)<2,'balanced AnZhiYu panels');
  await page.getByRole('button',{name:'更多推荐'}).click();assert(await page.locator('#topPostGroup').isVisible());
- await page.keyboard.press('Escape');await page.getByRole('button',{name:'下一个推荐'}).click();assert(await page.locator('#swiper_container').isVisible());
-}else{
+ if(name==='mobile'){const r=page.locator('#topPostGroup');assert(await r.evaluate(e=>e.scrollWidth>e.clientWidth));await r.evaluate(e=>e.scrollTo({left:e.scrollWidth,behavior:'instant'}));assert(await r.evaluate(e=>e.scrollLeft>0));}
+ await page.keyboard.press('Escape');await page.getByRole('button',{name:'下一个项目'}).click();assert(await page.locator('#home-project-deck').isVisible());
+}
+if(name==='mobile'){
  assert(await page.locator('#random-banner').isVisible());assert(!(await page.locator('#aside-content').isVisible()));
- const rail=page.locator('#topPostGroup');assert(await rail.evaluate(e=>e.scrollWidth>e.clientWidth));
- await rail.evaluate(e=>e.scrollTo({left:e.scrollWidth,behavior:'instant'}));assert(await rail.evaluate(e=>e.scrollLeft>0));
+ const banner=await page.locator('#random-banner').boundingBox(), project=await page.locator('#home-project-deck').boundingBox();
+ assert(Math.abs(banner.width-project.width)<2,'mobile banners fill the same column');
+
 }
 if(!(await page.locator('#pagination a.page-number,#pagination a.extend').count())){
 const totalCards=await page.locator('#recent-posts > .recent-post-item').count();
@@ -42,5 +50,13 @@ const giscusShell=await page.locator('#post-comment').evaluate(e=>{const r=e.get
 assert(giscusShell.left>=8&&giscusShell.right>=8&&giscusShell.radius>=12&&giscusShell.padding>=12,name+' comment panel: '+JSON.stringify(giscusShell));
 const script=page.locator('#giscus-wrap script[data-repo]');
 await script.waitFor({state:'attached'});assert.equal(await script.getAttribute('data-mapping'),'pathname');assert.equal(await script.getAttribute('data-reactions-enabled'),'1');assert.match(await script.getAttribute('data-theme'),/giscus-anzhiyu-(light|dark)\.css$/);
-await page.goto(origin+'/projects/jmora/');assert(await page.getByRole('link',{name:'正式发布记录'}).getAttribute('href')==='https://github.com/DearLicy/JMora/releases');assert.deepEqual([...new Set(bad)],[],name+' console or resource failure');console.log(name,'OK: carousel, short notes, menu, theme cards, search, article, project, gallery, KaTeX, Mermaid and QR code');await page.close();}}
+await page.goto(origin+'/projects/jmora/');assert(await page.getByRole('link',{name:'正式发布记录'}).getAttribute('href')==='https://github.com/DearLicy/JMora/releases');assert.deepEqual([...new Set(bad)],[],name+' console or resource failure');console.log(name,'OK: carousel, short notes, menu, theme cards, search, article, project, gallery, KaTeX, Mermaid and QR code');await page.close();}
+const quiet=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+await quiet.goto(origin+'/');await quiet.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
+assert.equal(await quiet.locator('#loading-box').isVisible(),false);assert.equal(await quiet.locator('#home-project-deck').evaluate(e=>e.swiper.autoplay.running),false);
+await quiet.close();
+const basic=await browser.newPage({javaScriptEnabled:false});await basic.goto(origin+'/');
+assert.equal(await basic.locator('#loading-box').isVisible(),false);assert.equal(await basic.locator('#todayCard').getAttribute('href'),'/projects/dramora/');
+assert(await basic.locator('#recent-posts .recent-post-item').first().isVisible());await basic.close();
+}
 finally{await browser.close();await new Promise(r=>server.close(r));}
