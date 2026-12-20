@@ -88,6 +88,7 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   for(const name of ['about-profile.css','site-support.css'])$('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets[name]}));
   // Keep project styles available when the visitor arrives through PJAX.
   $('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets['project-pages.css']}));
+  if(file==='projects/index.html')$('#page').addClass('project-index-page');
   // There are at most two visible project covers. Load them directly, including after PJAX.
   if(file.startsWith('projects/'))$('#article-container .project-poster[data-lazy-src]').each((_,el)=>{
     const img=$(el);img.attr('src',img.attr('data-lazy-src')).addClass('nolazyload').removeAttr('data-lazy-src onerror');

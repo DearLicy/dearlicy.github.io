@@ -26,6 +26,9 @@ if(file==='posts/grok-bot-icon-tutorial/index.html'){
 assert.equal($('link[rel="icon"][type="image/svg+xml"][href="/art/brand/dearlicy.svg"]').length,1,file+' favicon');
 assert.equal($('link[rel="apple-touch-icon"]').length,1,file+' touch icon');
 if(file==='projects/index.html'){
+ assert.equal($('#page.project-index-page').length,1,'only the project index is frameless');
+ assert.equal($('#article-container .project-showcase > :not(.project-cards)').length,0,'index starts directly with cards');
+
  const cards=$('#article-container .project-card');
  assert.deepEqual(cards.toArray().map(el=>$(el).attr('href')),['/projects/dramora/','/projects/jmora/']);
  assert.equal(cards.find('img[src$="-editorial.webp"]').length,2);

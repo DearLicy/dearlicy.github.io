@@ -122,6 +122,11 @@ try{
   await page.waitForURL('**/projects/');
   const projectCards=page.locator('.project-cards');
   await projectCards.waitFor({state:'visible'});
+  const projectShell=await page.locator('#page.project-index-page').evaluate(el=>{
+   const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.boxShadow,s.paddingTop];
+  });
+  assert.deepEqual(projectShell,['rgba(0, 0, 0, 0)','0px','none','0px']);
+
   assert.equal(await projectCards.locator('.project-card').count(),2);
   assert.equal(await projectCards.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(' ').length),name==='desktop'?2:1);
   await projectCards.getByRole('link',{name:'JMora',exact:true}).click();

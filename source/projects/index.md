@@ -6,8 +6,6 @@ description: "DearLicy 的两个 Flutter 客户端项目：果幕 Dramora 和 JM
 ---
 
 <div class="project-showcase">
-  <p class="project-eyebrow">DEARLICY / PROJECTS</p>
-  <p class="project-lead">两个 Flutter 客户端，一套跨端设计思路。果幕专注短剧观看，JMora 专注漫画阅读。</p>
   <div class="project-cards">
     <a class="project-card no-text-decoration project-card--dramora" href="/projects/dramora/" aria-labelledby="project-card-dramora" aria-describedby="project-copy-dramora">
       <img class="project-poster" src="/art/project-posters/dramora-editorial.webp" alt="" width="1440" height="810" decoding="async">
