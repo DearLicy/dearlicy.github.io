@@ -26,8 +26,8 @@ for(const friends of [[],members]){
  assert.equal(rail.length,3);
  assert.equal(rail.eq(1).attr('data-dear-top'),'');
  const mark=rail.eq(1).find('svg.footer_mini_logo.grokbot-mark');
- assert.equal(mark.attr('viewBox'),'60 60 180 180');
- assert.equal(mark.find('.grokbot-gaze .grokbot-eye').length,2);
+ assert.equal(mark.attr('viewBox'),'-1 -1 2 2');
+ assert.equal(mark.find('mask .grokbot-eye').length,2);
  assert.equal(mark.attr('aria-hidden'),'true');
  assert.equal(mark.find('script,image,use').length,0);
  assert.equal(rail.eq(2).attr('href'),'https://github.com/DearLicy');
@@ -35,3 +35,23 @@ for(const friends of [[],members]){
  assert($('#dear-exchange-yaml').text().includes('https://dearlicy.github.io/art/avatar.jpg'));
 }
 console.log('Verified friend routing, footer, reciprocal metadata and application form.');
+
+const {renderEye,eyes,poseAt,lidAt,rest,clips}=await import('../source/assets/grok-footer.js').then(m=>m.default);
+const project=(eye,yaw,lid=1,smile=false)=>renderEye(eye,lid,smile,Math.cos(yaw),Math.sin(yaw),1,0,1,0);
+const dimensions=path=>{
+ const points=path.replace(/^[M]|Z$/g,'').split('L').map(x=>x.split(' ').map(Number));
+ const span=i=>Math.max(...points.map(p=>p[i]))-Math.min(...points.map(p=>p[i]));
+ return [span(0),span(1)];
+};
+const spans=yaw=>eyes.map(e=>dimensions(project(e,yaw))[0]);
+let [near,far]=spans(.50);assert(far<near*.86,'right eye foreshortens on a right turn');
+[far,near]=spans(-.50);assert(far<near*.86,'left eye foreshortens on a left turn');
+assert.equal(project(eyes[1],1.53),'','an eye fully behind the horizon disappears');
+assert(dimensions(project(eyes[0],0,.055))[1]<.06,'the blink collapses the eye');
+assert.notEqual(project(eyes[0],0,.04,false),project(eyes[0],0,.04,true),'the smile uses a deformed cutout');
+assert.equal(new Set(clips.map(c=>c.name)).size,4);
+for(const clip of clips){
+ assert.deepEqual(poseAt(clip,0),rest);assert.deepEqual(poseAt(clip,clip.duration),rest);
+ for(const blink of clip.blinks)assert(lidAt(clip,blink+.108)<.065);
+}
+console.log('Verified spherical eye projection, horizon, blink and compatible idle starts/ends.');

@@ -3,9 +3,13 @@ export function retainRewardConsole($){
  const console=$('#console');
  const card=console.find('.console-card-group-reward > .reward-all');
  const images=card.find('img');
+ const themeAction=console.find('.button-group .darkmode_switchbutton').parent();
  const qrSource=el=>$(el).attr('data-lazy-src') || $(el).attr('src');
  if(console.length!==1||card.length!==1||images.map((_,el)=>qrSource(el)).get().join('|')!=='/art/support/wechat.png|/art/support/alipay.png')
   throw Error('Unexpected upstream console payment configuration');
+ if(themeAction.length!==1)throw Error('Expected the native console theme action');
+ card.parent().attr({id:'site-console-payment','aria-label':'赞赏收款码','role':'region'});
+ themeAction.after('<div class="console-btn-item"><button type="button" class="site-console-sponsor" aria-label="打赏" title="打赏" aria-expanded="false" aria-controls="site-console-payment" data-console-sponsor><i class="anzhiyufont anzhiyu-icon-hand-heart-fill" aria-hidden="true"></i></button></div>');
  images.each((_,el)=>$(el).attr({src:qrSource(el),loading:'eager'}).removeAttr('data-lazy-src').removeAttr('onerror').addClass('no-lightbox'));
  card.find('a').attr({rel:'noopener noreferrer','data-no-instant':''});
  console.attr({role:'dialog','aria-label':'中控台','aria-modal':'true','aria-hidden':'true',inert:''});

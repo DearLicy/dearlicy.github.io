@@ -19,7 +19,7 @@ export function approvedDestinations(groups,reviewed) {
 }
 const approved=approvedDestinations(json('source/_data/link.yml'),json('source/_data/friend-link-status.json'));
 const versioned=file=>file+'?v='+createHash('sha256').update(fs.readFileSync(new URL('../source'+file,import.meta.url))).digest('hex').slice(0,12);
-const css=versioned('/assets/site-navigation.css'), js=versioned('/assets/site-navigation.js');
+const css=versioned('/assets/site-navigation.css'), js=versioned('/assets/site-navigation.js'), motion=versioned('/assets/grok-footer.js');
 const grokMark=fs.readFileSync(new URL('../source/art/brand/grokbot.svg',import.meta.url),'utf8');
 
 export function renderSiteNavigation($,file,{name=config.title,friends=approved}={}) {
@@ -69,6 +69,7 @@ export function renderSiteNavigation($,file,{name=config.title,friends=approved}
   if(railButton.length)railButton.removeClass('only-home').attr('title',title).empty().append(depart);
   else $('#nav-right').prepend($('<div id="travellings_button" class="nav-button">').attr('title',title).append(depart));
   $('head').append($('<link>').attr({rel:'stylesheet',href:css}),$('<script>').attr({src:js,defer:''}));
+  $('head').append($('<script>').attr({src:motion,defer:''}));
   if(file!=='link/index.html')return;
   const random=$('[data-dear-random-friend]').removeAttr('data-dear-random-friend');
   if(friends.length)random.attr(routing);

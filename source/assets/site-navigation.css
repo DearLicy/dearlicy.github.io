@@ -35,36 +35,3 @@
 @media(prefers-reduced-motion:reduce){
   #footer #footer-wrap.dear-foot #footer_deal .footer_mini_logo{animation:none;transition:none}
 }
-
-/* A quiet idle performance; the letterbox never moves, so the button stays put. */
-@media(prefers-reduced-motion:no-preference){
-  .grokbot-body,.grokbot-eye{transform-box:fill-box;transform-origin:center}
-  .grokbot-body{animation:grok-bob 9.6s cubic-bezier(.26,.78,.33,1) infinite}
-  .grokbot-gaze{animation:grok-look 9.6s ease-in-out infinite}
-  .grokbot-eye{animation:grok-blink 9.6s ease-in-out infinite}
-  .grokbot-lids{animation:grok-open 9.6s ease-in-out infinite}
-  .grokbot-smile{animation:grok-smile 9.6s ease-in-out infinite}
-}
-@keyframes grok-bob{
-  0%,10%,33%,45%,66%,100%{transform:none}
-  17%{transform:rotate(6deg) scale(.98)}
-  22%,25%{transform:rotate(-7deg) scale(.975)}
-  39%{transform:translateY(2px) scale(1,.93)}
-  53%{transform:translateY(-4px) scale(.947)}
-  58%{transform:translateY(3px) scale(.98,.94)}
-  61%{transform:translateY(-1px) scale(.99,.985)}
-}
-@keyframes grok-look{
-  0%,9%,32%,67%,100%{transform:none}
-  16%,18%{transform:translate(10px,-5px)}
-  23%,25%{transform:translate(-10px,1px)}
-  37%,39%{transform:translate(0,5px)}
-  52%,58%{transform:translate(0,-4px)}
-}
-@keyframes grok-blink{
-  0%,28%,43%,72%,75%,100%{transform:scaleY(1)}
-  36%{transform:scaleY(.58)}
-  39%,73.5%{transform:scaleY(.13)}
-}
-@keyframes grok-open{0%,46%,63%,100%{opacity:1}51%,58%{opacity:0}}
-@keyframes grok-smile{0%,46%,63%,100%{opacity:0}51%,58%{opacity:1}}

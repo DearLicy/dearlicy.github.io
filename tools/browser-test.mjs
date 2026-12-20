@@ -146,7 +146,7 @@ try{
   const footerButton=page.getByRole('button',{name:'返回顶部',exact:true}).filter({has:page.locator('.grokbot-mark')});
   const footer=footerButton.locator('svg.grokbot-mark');
   await footer.scrollIntoViewIfNeeded();
-  assert.equal(await footer.getAttribute('viewBox'),'60 60 180 180');
+  assert.equal(await footer.getAttribute('viewBox'),'-1 -1 2 2');
   const botDimensions=await footer.evaluate(el=>{
    const css=getComputedStyle(el), box=el.getBoundingClientRect(), button=el.parentElement.getBoundingClientRect();
    return {size:[box.width,box.height],button:[button.width,button.height],border:css.borderTopWidth,background:css.backgroundColor,start:window.scrollY};
@@ -158,25 +158,13 @@ try{
   assert(botDimensions.start>0);
   if(name==='desktop')await footerButton.click();else await footerButton.press('Enter');
   await page.waitForFunction(()=>scrollY===0);
-  const expressions=await footer.evaluate(svg=>{
-   const sample=(selector,phase,read)=>{
-    const el=svg.querySelector(selector), anim=el.getAnimations()[0];
-    if(!anim)return null;
-    anim.pause();
-    anim.currentTime=Number(anim.effect.getTiming().duration)*phase;
-    return read(getComputedStyle(el));
-   };
-   return {
-    blink:sample('.grokbot-eye',.39,s=>new DOMMatrix(s.transform).d),
-    gaze:sample('.grokbot-gaze',.24,s=>new DOMMatrix(s.transform).e),
-    grin:sample('.grokbot-smile',.53,s=>Number(s.opacity)),
-    bounce:sample('.grokbot-body',.53,s=>new DOMMatrix(s.transform).f)
-   };
-  });
-  assert(expressions.blink>0&&expressions.blink<.2,'sleepy blink closes the eye');
-  assert(expressions.gaze< -8,'curious glance moves the eyes');
-  assert.equal(expressions.grin,1,'smile becomes fully visible');
-  assert(expressions.bounce< -3,'mascot lifts gently');
+  await page.waitForFunction(()=>document.querySelector('.grokbot-mark')?.dataset.grokMotion==='paused');
+  await footer.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector('.grokbot-mark')?.dataset.grokMotion==='running');
+  const eyeSelector='.grokbot-mark mask .grokbot-eye';
+  const previousEye=await page.locator(eyeSelector).first().getAttribute('d');
+  await page.waitForFunction(({selector,old})=>document.querySelector(selector)?.getAttribute('d')!==old,{selector:eyeSelector,old:previousEye},{timeout:5000});
+  assert.equal(await footer.locator('circle[mask="url(#footer-grok-eye-holes)"]').count(),1);
   const accent=await page.evaluate(()=>{
     const root=document.documentElement;
     const before=root.getAttribute('data-theme');
@@ -221,8 +209,43 @@ try{
   await navConsole.click();
   await overlay.getByRole('button',{name:'关闭中控台'}).waitFor();
   assert(await overlay.evaluate(el=>el.classList.contains('show')&&!el.classList.contains('reward-show')));
-  const normalQR=await readQr();
-  assert(normalQR.width>=90&&normalQR.height>=90);
+  const sponsor=overlay.getByRole('button',{name:'打赏',exact:true});
+  const theme=overlay.locator('.darkmode_switchbutton');
+  const sponsorPanelHidden=()=>qr.waitFor({state:'hidden'});
+  await sponsorPanelHidden();
+  assert.equal(await sponsor.getAttribute('aria-expanded'),'false');
+  assert(await sponsor.evaluate(el=>el.parentElement.previousElementSibling.querySelector('.darkmode_switchbutton')),'sponsor is next to appearance');
+  const initialDock=await sponsor.boundingBox();
+  await sponsor.click();
+  await readQr();
+  assert.equal(await sponsor.getAttribute('aria-expanded'),'true');
+  assert(await theme.isVisible());
+  assert.deepEqual(await sponsor.boundingBox(),initialDock,'the button dock stays in place');
+  assert.deepEqual(await qr.evaluate(el=>{
+   const css=getComputedStyle(el);
+   return [css.backgroundColor,css.borderTopWidth,css.boxShadow,getComputedStyle(el.querySelector('img')).backgroundColor];
+  }),['rgba(0, 0, 0, 0)','0px','none','rgb(255, 255, 255)']);
+  await theme.click();
+  await readQr();
+  await theme.click(); // Restore the original preference for the rest of the suite.
+  await sponsor.click();
+  await sponsorPanelHidden();
+  assert.equal(await sponsor.getAttribute('aria-expanded'),'false');
+  await sponsor.click();
+  await readQr();
+  await overlay.getByRole('button',{name:'关闭中控台'}).click();
+  await overlayClosed();
+  await navConsole.click();
+  await sponsorPanelHidden();
+  assert.equal(await sponsor.getAttribute('aria-expanded'),'false');
+  await sponsor.click();
+  await readQr();
+  await page.evaluate(()=>pjax.loadUrl('/projects/jmora/'));
+  await page.waitForURL(origin+'/projects/jmora/');
+  await overlayClosed();
+  await navConsole.click();
+  await sponsorPanelHidden();
+  assert.equal(await sponsor.getAttribute('aria-expanded'),'false');
   await overlay.getByRole('button',{name:'关闭中控台'}).click();
   await overlayClosed();
   if(!empty){
@@ -292,11 +315,13 @@ try{
  await quiet.goto(origin+'/');await quiet.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
  if(!empty)assert(await quiet.locator('.home-topic-list a').evaluateAll(links=>links.length===4&&links.every(link=>link.getBoundingClientRect().right<=innerWidth)));
  assert.equal(await quiet.locator('#home-project-deck').evaluate(e=>e.swiper.autoplay.running),false);
- const quietBot=await quiet.locator('.grokbot-mark').evaluate(bot=>({
-  animations:bot.getAnimations({subtree:true}).length,
-  smile:getComputedStyle(bot.querySelector('.grokbot-smile')).opacity
- }));
- assert.deepEqual(quietBot,{animations:0,smile:'0'});
+ const quietBot=quiet.locator('.grokbot-mark');
+ await quietBot.scrollIntoViewIfNeeded();
+ await quiet.waitForFunction(()=>document.querySelector('.grokbot-mark')?.dataset.grokMotion==='reduced');
+ const still=await quietBot.locator('mask .grokbot-eye').evaluateAll(paths=>paths.map(p=>p.getAttribute('d')));
+ assert.equal(still.length,2);
+ assert.equal(await quietBot.getAttribute('data-grok-clip'),null);
+ assert.deepEqual(await quietBot.locator('mask .grokbot-eye').evaluateAll(paths=>paths.map(p=>p.getAttribute('d'))),still);
  await quiet.close();
  const basic=await browser.newPage({javaScriptEnabled:false});await basic.goto(origin+'/');
  assert.equal(await basic.locator('#todayCard').getAttribute('href'),'/projects/dramora/');
