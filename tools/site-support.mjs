@@ -1,13 +1,16 @@
-// Reuse the upstream reward templates' rendered panels, including their theme translations.
-export function rewardDialog($,id,label,body,style){
- const images=body.find('img');
+// Keep the theme's single, site-wide payment card. Fail the build if the configured payee files change.
+export function retainRewardConsole($){
+ const console=$('#console');
+ const card=console.find('.console-card-group-reward > .reward-all');
+ const images=card.find('img');
  const qrSource=el=>$(el).attr('data-lazy-src') || $(el).attr('src');
- if(images.map((_,el)=>qrSource(el)).get().join('|')!=='/art/support/wechat.png|/art/support/alipay.png')
-  throw Error('Unexpected payment QR configuration');
- images.each((_,el)=>$(el).attr({src:qrSource(el),loading:'lazy'}).removeAttr('data-lazy-src').removeAttr('onerror').addClass('no-lightbox'));
- body.find('a[target="_blank"]').attr({rel:'noopener noreferrer','data-no-instant':''});
- return $('<dialog class="site-reward-dialog">').addClass(style).attr({id,'aria-label':label}).append(
-  $('<form method="dialog" class="site-reward-close"><button type="submit" aria-label="关闭打赏窗口" autofocus>×</button></form>'),body);
+ if(console.length!==1||card.length!==1||images.map((_,el)=>qrSource(el)).get().join('|')!=='/art/support/wechat.png|/art/support/alipay.png')
+  throw Error('Unexpected upstream console payment configuration');
+ images.each((_,el)=>$(el).attr({src:qrSource(el),loading:'eager'}).removeAttr('data-lazy-src').removeAttr('onerror').addClass('no-lightbox'));
+ card.find('a').attr({rel:'noopener noreferrer','data-no-instant':''});
+ console.attr({role:'dialog','aria-label':'中控台','aria-modal':'true','aria-hidden':'true',inert:''});
+ console.prepend('<button type="button" class="site-console-close" aria-label="关闭中控台" data-console-close>×</button>');
+ $('#nav label[for="center-console"]').attr({role:'button',tabindex:'0','aria-label':'打开中控台','aria-controls':'console'});
 }
 
 export function renderArticleSupport($,file){
@@ -15,7 +18,6 @@ export function renderArticleSupport($,file){
  $('#rightside :is(a,button)[title]').each((_,el)=>$(el).attr('aria-label',$(el).attr('title')));
  if(!/^posts\/[^/]+\/index\.html$/.test(file))return;
  const native=$('.post-reward').first().remove();
- const contents=native.find('.reward-all').remove();
  $('#quit-box').remove();
  const card=$('#post .post-copyright').first();
  if(!card.length)return; // Honor a post opting out of the theme's copyright section.
@@ -42,12 +44,8 @@ export function renderArticleSupport($,file){
    </div>
    <small class="ed-notice"><span class="post-copyright-info"></span></small>
   </div>`);
- if(contents.length){
-  const dialog=rewardDialog($,'post-reward-dialog','打赏作者',contents,'site-article-reward');
-  dialog.find('.reward-main-btn').attr({href:'/about/#about-reward','data-no-instant':''}).removeAttr('target');
-  card.find('.ed-head').after(
-   $('<button type="button" class="ed-reward-trigger reward-button button--animated" data-reward-dialog="post-reward-dialog" aria-haspopup="dialog"><i class="anzhiyufont anzhiyu-icon-hand-heart-fill" aria-hidden="true"></i> 打赏作者</button>'), dialog);
- }
+ if(native.length)card.find('.ed-head').after(
+  $('<button type="button" class="ed-reward-trigger reward-button button--animated" data-reward-console aria-controls="console" aria-haspopup="dialog" onclick="anzhiyu.rewardShowConsole()"><i class="anzhiyufont anzhiyu-icon-hand-heart-fill" aria-hidden="true"></i> 打赏作者</button>'));
  card.find('.ed-kind').text(original || '文章');
  card.find('.ed-author').text(author);
  card.find('.ed-avatar').attr('aria-label','关于'+author).find('img').attr('src',avatar);

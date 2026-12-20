@@ -2,7 +2,7 @@
 import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
 import {createHash} from 'node:crypto';
 import {emptyState} from './empty-state.mjs';
-import {renderArticleSupport} from './site-support.mjs';
+import {renderArticleSupport,retainRewardConsole} from './site-support.mjs';
 import {renderSiteNavigation} from './site-navigation.mjs';
 import {loadFriendPosts} from './friend-feeds.mjs';
 import {renderAbout,renderCircle} from './personal-pages.mjs';
@@ -57,7 +57,7 @@ const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
 const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
 const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
 const friendPosts=await loadFriendPosts();
-const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','reward-dialog.js','grok-palette.css','a11y.css'].map(name=>{
+const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','reward-console.js','grok-palette.css','a11y.css'].map(name=>{
  const version=createHash('sha256').update(fs.readFileSync(dest('assets/'+name))).digest('hex').slice(0,12);
  return [name,'/assets/'+name+'?v='+version];
 }));
@@ -84,10 +84,9 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   for(const name of ['about-profile.css','site-support.css'])$('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets[name]}));
   if(file==='about/index.html')renderAbout($,{...profile,name:profileName,bio:profileBio,hasBlogGuide:fs.existsSync(dest('posts/building-this-blog/index.html'))});
   renderArticleSupport($,file);
-  // Upstream emits its console payment widget globally. Keep only the real, route-specific panels.
-  $('#console .console-card-group-reward').remove();
+  retainRewardConsole($);
   $('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets['grok-palette.css']}),
-    $('<script>').attr({defer:'',src:friendAssets['reward-dialog.js']}));
+    $('<script>').attr({defer:'',src:friendAssets['reward-console.js']}));
   if(file==='fcircle/index.html')renderCircle($,friendPosts);
   // Leave article and home sidebars native. Also covers synthesized taxonomy pages and future standalone pages.
   if($('#content-inner').length&&!$('#recent-posts,#post').length){

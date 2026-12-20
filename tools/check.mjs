@@ -10,8 +10,10 @@ assert.equal($('link[rel="icon"][type="image/svg+xml"][href="/art/brand/dearlicy
 assert.equal($('link[rel="apple-touch-icon"]').length,1,file+' touch icon');
 const canSupport=file==='about/index.html'||file.startsWith('posts/');
 assert.equal($('.site-support').length,canSupport?1:0,file+' support appears only on authorized pages');
-assert.equal($('img[src^="/art/support/"]').length,canSupport?2:0,file+' only contains the two site support images');
-assert.equal($('.console-card-group-reward,.post-reward,.rewardMain').length,0,file+' no demo payment controls');
+assert.deepEqual($('img[src^="/art/support/"]').map((_,el)=>$(el).attr('src')).get(),['/art/support/wechat.png','/art/support/alipay.png'],file+' only contains the two owner-provided payment images');
+assert.equal($('#console > .console-card-group-reward .reward-item img').length,2,file+' both codes belong to the native theme console');
+assert.equal($('.post-reward,.rewardMain,.site-reward-dialog').length,0,file+' no duplicate payments');
+if(canSupport)assert.equal($('[data-reward-console][aria-controls="console"]').length,1,file+' one entrance to the native reward console');
 
 if($('#content-inner').length&&!$('#recent-posts,#post').length){
  assert.equal($('#aside-content,#hide-aside-btn').length,0,file+' does not render sidebar widgets');

@@ -15,7 +15,10 @@
 
 #about-page .about-reward #TA-con{border:0;padding:0;cursor:pointer}
 #about-page .about-reward #text-con,#about-page .about-reward #TA{display:block}
+#about-page .about-reward #linght{box-sizing:content-box}
 @media(max-width:800px){
  #about-page .native-about-reward-header{max-width:none}
- #about-page .about-reward{position:relative;top:auto;right:auto;margin:12px 0 0}
+ #about-page .about-reward{position:relative;top:auto;right:auto;margin:10px 0 0;width:fit-content;max-width:100%}
+ #about-page .about-reward #con{width:min(170px,100%);min-width:164px}
+ #about-page .about-reward #TA-con{left:12px}
 }

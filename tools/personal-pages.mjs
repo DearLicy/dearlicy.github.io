@@ -1,4 +1,3 @@
-import {rewardDialog} from './site-support.mjs';
 import {emptyState} from './empty-state.mjs';
 const arrow='<i class="anzhiyufont anzhiyu-icon-arrow-circle-right" aria-hidden="true"></i>';
 function chargeTubes(color){
@@ -24,9 +23,7 @@ export function renderAbout($,profile){
  if(stats.find('dt').length)mapGroup.before(stats);
  // Use AnZhiYu's charging motif/CSS with no placeholder people, payments, or totals.
  const panel=$('<div class="author-content"><section class="author-content-item single reward site-support native-about-reward" id="about-reward" aria-labelledby="native-about-reward-title"><div class="native-about-reward-header" id="support-about"><div><div class="author-content-item-tips">致谢</div><h2 class="author-content-item-title" id="native-about-reward-title">给博客充电</h2><p>感谢你读到这里。喜欢这些文章和项目的话，欢迎请我喝杯咖啡。</p></div></div></section></div>');
- const body=$('#console .console-card-group-reward > .reward-all').remove();
- const dialog=rewardDialog($,'about-reward-dialog','为我充电',body,'site-about-reward');
- panel.find('section').append($(`<div class="about-reward"><span id="con"></span><button type="button" id="TA-con" data-reward-dialog="about-reward-dialog" aria-haspopup="dialog"><span id="text-con"><span id="linght" aria-hidden="true"></span><span id="TA">为我充电</span></span></button><span id="tube-con" aria-hidden="true">${chargeTubes('#e5e9ef')}<span id="mask">${chargeTubes('#f25d8e')}</span><span id="orange-mask">${chargeTubes('#ffd52b')}</span></span></div>`),dialog);
+ panel.find('section').append($(`<div class="about-reward"><div id="con" aria-hidden="true"></div><button type="button" id="TA-con" data-reward-console aria-controls="console" aria-haspopup="dialog" onclick="anzhiyu.rewardShowConsole()"><span id="text-con"><span id="linght" aria-hidden="true"></span><span id="TA">为我充电</span></span></button><div id="tube-con" aria-hidden="true">${chargeTubes('#e5e9ef')}<div id="mask">${chargeTubes('#f25d8e')}</div><div id="orange-mask">${chargeTubes('#ffd52b')}</div></div></div>`));
  page.append(panel);
 }
 export function renderCircle($,{count,entries}){

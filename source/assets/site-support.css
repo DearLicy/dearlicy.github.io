@@ -62,25 +62,27 @@
 @media(prefers-reduced-motion:reduce){#rightside,#rightside>div>:is(a,button),.site-editorial :is(summary,button){transition:none}}
 
 
-/* The original AnZhiYu console and post-panel markup, with accessible light dismissal. */
-.site-reward-dialog {
- box-sizing:border-box;color:var(--anzhiyu-fontcolor);background:var(--anzhiyu-card-bg);
- border:1px solid var(--anzhiyu-card-border);border-radius:12px;box-shadow:0 14px 48px #0003;
- max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain
-}
-.site-reward-dialog::backdrop{background:#0003}
-.site-reward-close{position:absolute;top:3px;right:3px;margin:0;z-index:1}
-.site-reward-close button{display:grid;place-items:center;width:33px;height:33px;border-radius:8px;color:var(--anzhiyu-fontcolor);background:var(--anzhiyu-secondbg);font-size:22px;line-height:1;cursor:pointer}
-.site-reward-dialog :is(.reward-all,.reward-group){margin:0;padding:0;list-style:none}
-.site-reward-dialog .reward-item{min-width:0;margin:0;text-align:center;list-style:none}
-.site-reward-dialog .reward-item img{display:block;width:100%;height:auto;aspect-ratio:1;background:#fff;border-radius:8px;margin:0}
-.site-reward-dialog .post-qr-code-desc{margin-top:8px;font-weight:650}
-.site-about-reward{width:582px;padding:48px 30px 30px}
-.site-about-reward .reward-all{display:grid;grid-template-columns:repeat(2,minmax(0,230px));justify-content:center;gap:24px;border:0;background:none;box-shadow:none}
+/* Keep the original AnZhiYu reward-show card; also mount it in normal console mode. */
 #post .site-editorial .ed-reward-trigger{border:0;cursor:pointer;font-weight:650}
-.site-article-reward{position:fixed;inset:auto;margin:0;width:320px;padding:28px 15px 12px;background:var(--anzhiyu-background);text-align:center}
-.site-article-reward .reward-group{display:grid;grid-template-columns:repeat(2,minmax(0,128px));justify-content:center;gap:12px;margin:10px 0}
-.site-article-reward .reward-title,.site-article-reward .reward-text{font-weight:700}
-.site-article-reward .reward-main-btn{display:block;background:var(--anzhiyu-secondbg);border:1px solid var(--anzhiyu-card-border);border-radius:10px;padding:6px;color:var(--anzhiyu-fontcolor)}
-.site-article-reward .reward-dec{font-size:.8rem;color:var(--anzhiyu-secondtext)}
-@media(max-width:867px){.site-about-reward{padding:43px 15px 24px;width:340px}.site-about-reward .reward-all{grid-template-columns:repeat(2,minmax(0,130px));gap:15px}}
+#console:is(.reward-show,.show){z-index:210;height:100dvh}
+#console[aria-hidden=true]{visibility:hidden}
+#console.reward-show :is(.console-card-group,.button-group){display:none}
+#console .console-card-group-reward{max-width:calc(100% - 24px);margin-inline:0!important}
+#console .console-card-group-reward .reward-all{box-sizing:border-box;margin:0;list-style:none;background:var(--anzhiyu-card-bg)}
+#console .console-card-group-reward .reward-item{min-width:0}
+#console .console-card-group-reward .reward-item img{display:block;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px}
+#console.show:not(.reward-show) .console-card-group-reward{opacity:1;display:block;position:relative;flex:none;margin:0 0 12px}
+#console.show:not(.reward-show) .console-card-group-reward .reward-all{padding:8px 18px}
+#console.show:not(.reward-show) .console-card-group-reward .reward-item img{width:120px;height:120px;max-width:30vw;max-height:30vw}
+#console.show:not(.reward-show) .console-card-group{max-height:calc(100dvh - 300px)}
+#console .site-console-close{display:none}
+#console:is(.reward-show,.show) .site-console-close{display:grid;place-items:center;position:absolute;top:16px;right:16px;width:44px;height:44px;border:0;border-radius:50%;background:var(--anzhiyu-card-bg);color:var(--anzhiyu-fontcolor);font-size:24px;line-height:1;cursor:pointer}
+@media(max-width:867px){
+ #console.reward-show .console-card-group-reward .reward-all{padding:28px 17px}
+ #console.reward-show .console-card-group-reward .reward-item{margin:6px}
+ #console.reward-show .console-card-group-reward .reward-item img{width:min(130px,36vw);height:min(130px,36vw)}
+}
+@media(max-width:768px){
+ #nav #center-console + label.widget{display:inline-flex}
+ #console.show:not(.reward-show) .button-group{position:static;bottom:auto;margin:8px auto 0}
+}
