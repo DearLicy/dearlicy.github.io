@@ -6,5 +6,18 @@
   "html_url": "https://github.com/DearLicy",
   "public_repos": 23,
   "followers": 34,
-  "following": 15
+  "following": 15,
+  "public_stars": 415,
+  "projects": {
+    "dramora": {
+      "stars": 326,
+      "forks": 36,
+      "release": "v1.4.40"
+    },
+    "jmora": {
+      "stars": 4,
+      "forks": 2,
+      "release": "v0.8.26"
+    }
+  }
 }

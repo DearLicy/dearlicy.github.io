@@ -27,12 +27,16 @@ assert.equal($('link[rel="icon"][type="image/svg+xml"][href="/art/brand/dearlicy
 assert.equal($('link[rel="apple-touch-icon"]').length,1,file+' touch icon');
 if(file==='projects/index.html'){
  assert.equal($('#page.project-index-page').length,1,'only the project index is frameless');
- assert.equal($('#article-container .project-showcase > :not(.project-cards)').length,0,'index starts directly with cards');
+ assert.equal($('#article-container .project-showcase > .project-owner').length,1);
+ assert.equal($('#article-container .project-showcase > :not(.project-cards,.project-owner)').length,0,'index only contains the independent profile and project cards');
+ assert.equal($('#article-container .project-owner-stats .project-stat').length,3);
+ assert.equal($('#article-container .project-owner-avatar').attr('src'),'/art/avatar.jpg');
 
  const cards=$('#article-container .project-card');
  assert.deepEqual(cards.toArray().map(el=>$(el).attr('href')),['/projects/dramora/','/projects/jmora/']);
  assert.equal(cards.find('img[src$="-editorial.webp"]').length,2);
- assert.equal(cards.find('.project-tags').length,2);
+ assert.deepEqual(cards.find('.project-repo-stats dt').toArray().map(e=>$(e).text()),['Star','Fork','最新正式版','Star','Fork','最新正式版']);
+ assert(cards.find('.project-repo-stats dd').toArray().every(e=>$(e).text().trim().length>0));
 }
 if(/^projects\/(?:dramora|jmora)\/index\.html$/.test(file)){
  const content=$('#article-container');

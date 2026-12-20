@@ -142,6 +142,16 @@ try{
 
   assert.equal(await projectCards.locator('.project-card').count(),2);
   assert.equal(await projectCards.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(' ').length),name==='desktop'?2:1);
+  const projectOwner=page.locator('.project-owner');
+  await projectOwner.getByRole('link',{name:'查看 GitHub 主页'}).waitFor({state:'visible'});
+  assert.equal(await projectOwner.locator('.project-owner-handle').innerText(),'@DearLicy');
+  assert.equal(await projectOwner.locator('.project-stat').count(),3);
+  assert.equal(await projectCards.locator('.project-repo-stats .project-release').count(),2);
+  const ownerLayout=await projectOwner.evaluate(el=>{
+   const a=el.getBoundingClientRect(),b=el.nextElementSibling.getBoundingClientRect();
+   return {beside:a.right<=b.left,above:a.bottom<=b.top};
+  });
+  assert.equal(name==='desktop'?ownerLayout.beside:ownerLayout.above,true);
   await projectCards.getByRole('link',{name:'JMora',exact:true}).click();
   await page.waitForURL('**/projects/jmora/');
   await page.locator('.project-detail-hero img[src$="jmora-editorial.webp"]').waitFor({state:'visible'});
