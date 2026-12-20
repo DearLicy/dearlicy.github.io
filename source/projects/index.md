@@ -3,6 +3,7 @@ aside: false
 comments: false
 title: "项目"
 description: "DearLicy 的两个 Flutter 客户端项目：果幕 Dramora 和 JMora。"
+keywords: [DearLicy, 开源项目, Flutter, 果幕 Dramora, JMora, 客户端]
 ---
 
 <div class="project-showcase">

@@ -10,9 +10,9 @@
     "limit": 20,
     "essay_list": [
       {
-        "content": "CF 节点部署工具上线：嵌入安知鱼主题的工具页加无状态 Pages API，Token 只存当前页面内存，部署完成后提醒立即删除。",
+        "content": "EdgeTunnel 节点部署工具上线：嵌入安知鱼主题的工具页加无状态 Pages API，支持自定义项目名与项目归属检测；Token 只存当前页面内存，部署完成后提醒立即删除。",
         "date": "2026-12-21T10:00:00+08:00",
-        "link": "/lab/cf-node-launcher/"
+        "link": "/lab/edgetunnel/"
       },
       {
         "content": "文章和留言板各自使用独立的 GitHub 讨论串。",

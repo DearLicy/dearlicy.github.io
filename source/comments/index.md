@@ -2,6 +2,8 @@
 aside: false
 title: 留言板
 comments: true
+description: 使用 GitHub 账号在 DearLicy 博客留言板参与讨论、回复和反馈，评论保存在公开的 GitHub Discussions。
+keywords: [留言板, 评论, GitHub Discussions, DearLicy, 交流讨论]
 ---
 
 ## 留个言吧

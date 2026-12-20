@@ -3,6 +3,8 @@ aside: false
 comments: false
 title: "友人帐"
 type: "link"
+description: 申请交换友链，浏览 DearLicy 的友人帐与公开站点资料；申请经人工审核后才会展示。
+keywords: [友人帐, 友情链接, 友链申请, 独立博客, DearLicy]
 ---
 
 <section id="friend-apply" class="friend-apply" aria-labelledby="friend-apply-title">
@@ -24,7 +26,7 @@ type: "link"
   <aside class="friend-site-info" aria-label="本站交换资料">
     <img src="/art/avatar.jpg" alt="" width="56" height="56" class="no-lightbox">
     <h3>本站交换资料</h3>
-    <dl><dt>名称</dt><dd>李初一</dd><dt>网站</dt><dd><a href="https://dearlicy.github.io/">dearlicy.github.io</a></dd><dt>简介</dt><dd>记录项目、技术教程和 AI 笔记。</dd><dt>头像</dt><dd><a href="/art/avatar.jpg">查看头像</a></dd></dl>
+    <dl><dt>名称</dt><dd>DearLicy</dd><dt>网站</dt><dd><a href="https://dearlicy.github.io/">dearlicy.github.io</a></dd><dt>简介</dt><dd>项目、技术教程与实用工具。</dd><dt>头像</dt><dd><a href="/art/avatar.jpg">查看头像</a></dd></dl>
   </aside>
 </section>
 

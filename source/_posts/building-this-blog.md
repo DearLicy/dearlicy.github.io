@@ -182,12 +182,12 @@ description: 用一句话告诉读者这篇文章解决什么问题。
 
 ## 五、工具实验室：静态页面 + 无状态 Pages API
 
-博客不必把所有交互都塞进一个后台。本站的 [CF 节点部署](/lab/cf-node-launcher/) 是安知鱼主题内的博客工具页：页面由 Hexo 构建、GitHub Pages 托管，保留博客导航、背景、页脚、亮暗主题与 PJAX；样式、脚本和二维码生成器全部随仓库发布，只有需要写入 Cloudflare 时才调用本站另一个无状态 Pages API（Cloudflare Pages Advanced Mode 函数）。完整架构、接口和排障见 [工具说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/cf-node-launcher.md)。
+博客不必把所有交互都塞进一个后台。本站的 [EdgeTunnel 节点部署](/lab/edgetunnel/) 是安知鱼主题内的博客工具页：页面由 Hexo 构建、GitHub Pages 托管，保留博客导航、背景、页脚、亮暗主题与 PJAX；样式、脚本和二维码生成器全部随仓库发布，只有需要写入 Cloudflare 时才调用本站另一个无状态 Pages API（Cloudflare Pages Advanced Mode 函数）。完整架构、接口和排障见 [EdgeTunnel 工具说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/edgetunnel.md)。
 
 ### 1. 如何嵌入安知鱼主题
 
-- 工具页由 `source/lab/cf-node-launcher/index.md` 作为普通 Hexo 页面渲染，不再使用 `skip_render` 独立 HTML；样式、脚本和本地二维码生成器位于 `source/assets/cf-node-launcher*`，不加载第三方脚本。
-- 样式作用域限定在 `#article-container #cf-launcher`，动画 keyframes 统一使用 `cf-launcher-` 前缀；`tools/finalize.mjs` 为页面添加布局类、保留原生 `.page-title`，并把样式、部署 API 元信息和两个 `defer` 脚本注入所有生成页的 `<head>`，保证从首页经 PJAX 进入工具页时资源已就绪。
+- 工具页由 `source/lab/edgetunnel/index.md` 作为普通 Hexo 页面渲染，不再使用 `skip_render` 独立 HTML；样式、脚本和本地二维码生成器位于 `source/assets/edgetunnel*`，不加载第三方脚本。
+- 样式作用域限定在 `#article-container #edgetunnel`，动画 keyframes 统一使用 `edgetunnel-` 前缀；`tools/finalize.mjs` 为页面添加布局类、保留原生 `.page-title`，并把样式、部署 API 元信息和两个 `defer` 脚本注入所有生成页的 `<head>`，保证从首页经 PJAX 进入工具页时资源已就绪。
 - 脚本监听 `pjax:send` 与 `pjax:complete`：离开时关闭弹窗、解除 `body.modal-open` 与背景 `inert`、中止请求和节点探测、清理事件监听；重新进入时重新初始化。站内入口放在顶部「工具」组和「探索」菜单，同标签打开并交给 PJAX 接管。
 - `tools/reading-formats.mjs` 不把工具页当作文章导出 Markdown；`tools/check.mjs` 检查主题内嵌结构、导航/页脚保留、样式作用域、官方 Token 链接与无 Token 持久化；`tools/browser-test.mjs` 用模拟 Cloudflare API 验证主题切换、PJAX 进入/离开、完整交互和辅助功能降级。
 
@@ -199,7 +199,7 @@ description: 用一句话告诉读者这篇文章解决什么问题。
 | 无状态 Pages API | 来源白名单、JSON 校验、调用 Cloudflare API 创建 / 恢复 Pages 项目、读写 KV、绑定域名、读取 ProxyIP 快照 | 不绑定 KV / D1 / R2，不记录请求体，不保存 Token |
 | 用户的 Cloudflare 账户 | 运行部署出来的 EdgeTunnel Pages 项目及其 KV | 不依赖博客的服务器或域名 |
 
-页面只需要一个 Cloudflare 账号，不需要 VPS，也不强制绑定自有域名，默认使用 `*.pages.dev`。Pages API 只允许 `https://dearlicy.github.io` 发起 `POST /api/*`，并要求 `Content-Type: application/json`；部署完成后，节点运行在用户自己的 Cloudflare 账户里，博客只提供页面和 API 转发。
+页面只需要一个 Cloudflare 账号，不需要 VPS，也不强制绑定自有域名，默认使用 `*.pages.dev`。节点项目名默认是 `dearlicy-edge-kit`，也可以改成自己的名字；部署、恢复和热更新前会先检测项目归属，同名但并非本工具创建的 Pages 项目不会被覆盖或修改。Pages API 只允许 `https://dearlicy.github.io` 发起 `POST /api/*`，并要求 `Content-Type: application/json`；部署完成后，节点运行在用户自己的 Cloudflare 账户里，博客只提供页面和 API 转发。
 
 ### 3. Token 只在页面内存里
 
@@ -209,24 +209,35 @@ description: 用一句话告诉读者这篇文章解决什么问题。
 
 ### 4. 在线版保留了哪些能力
 
-在线版保留一键部署、已有项目恢复、KV 热更新（ProxyIP、SOCKS5 / HTTP 出口、自定义优选入口、测速后写入最快 16 个入口）、自定义域名绑定与连通性检测、Clash / sing-box / Base64 导出、二维码、客户端深链、免 Token 快捷订阅，以及 ProxyIP 定时真探针快照筛选。
+在线版保留一键部署、已有项目恢复、自定义节点项目名与归属检测、KV 热更新（ProxyIP、SOCKS5 / HTTP 出口、自定义优选入口、测速后写入最快 16 个入口）、自定义域名绑定与连通性检测、Clash / sing-box / Base64 导出、二维码、客户端深链、免 Token 快捷订阅，以及 ProxyIP 定时真探针快照筛选。
 
 有两项高风险能力在在线版主动关闭：任意目标端口探测 `POST /api/screen-proxyips` 和边缘节点测速 `POST /api/test-nodes`。前者避免公共 API 被用于端口扫描或 SSRF；后者是因为边缘节点的延迟不能代表用户本地网络，改由浏览器直接发起 HTTPS 可达性探测。需要检测自己的候选列表时，在本机运行上游项目。公开 ProxyIP 是共享出口，只对套 Cloudflare 的站点生效，不适合银行、支付或高风控账号。
 
 ### 5. 部署和验证
 
-部署 API 的生成文件 `worker.js` 与 Pages 构建产物需要同步，修改 `workers/cf-node-launcher/src/` 后要重新生成并测试：
+部署 API 的生成文件 `worker.js` 与 Pages 构建产物需要同步，修改 `workers/edgetunnel/src/` 后要重新生成并测试：
 
 ```bash
-node workers/cf-node-launcher/build.mjs
-git diff --exit-code -- workers/cf-node-launcher/worker.js
-node workers/cf-node-launcher/build-pages.mjs
-node --test workers/cf-node-launcher/test/worker.test.mjs
+node workers/edgetunnel/build.mjs
+git diff --exit-code -- workers/edgetunnel/worker.js
+node workers/edgetunnel/build-pages.mjs
+node --test workers/edgetunnel/test/worker.test.mjs
 ```
 
-GitHub Actions 会执行这些无凭据检查，但不会自动部署 API；维护者需要进入 `workers/cf-node-launcher/`，用自己的 Cloudflare 账号执行一次 `npx wrangler login` 和 `npx wrangler pages deploy`。默认地址 `https://dearlicy-edge-kit.pages.dev` 由 `tools/finalize.mjs` 注入生成页面的 `meta[name="cf-launcher-api"]`，改名或绑定自定义域名时要同步修改。
+GitHub Actions 会执行这些无凭据检查，但不会自动部署 API；维护者需要进入 `workers/edgetunnel/`，用自己的 Cloudflare 账号执行一次 `npx wrangler login` 和 `npx wrangler pages deploy`。默认地址 `https://dearlicy-edge-kit.pages.dev` 由 `tools/finalize.mjs` 注入生成页面的 `meta[name="edgetunnel-api"]`，改名或绑定自定义域名时要同步修改。
 
-## 六、发布前后，我会检查这些
+## 六、TDK 与 llms.txt：让搜索和 AI 都能读懂站点
+
+页面的 `<title>`、`description` 和 `keywords` 先在各页 front matter 里写清楚，再由 `tools/finalize.mjs` 在构建后统一校正：每页只保留一份 description、keywords、canonical 与 robots，并补齐 Open Graph、Twitter Card、文章发布时间、标签和 JSON-LD 结构化数据。首页使用 **DearLicy - 项目、技术教程与实用工具** 作为完整站点名，文章页则以「标题 | DearLicy」呈现；404 页显式标记 `noindex`，不会进入站内索引。
+
+`tools/reading-formats.mjs` 会在每次 `npm run build` 时从生成后的公开 HTML 自动重建两份给 AI 阅读的文件：
+
+- [`/llms.txt`](/llms.txt)：站点简介、公开文章、项目页、工具页、关于与隐私入口、分类标签、Atom / RSS / sitemap 索引，以及内容边界说明；文章优先链接到自动导出的 Markdown 副本。
+- `/llms-full.txt`：保留同一份索引，再附上文章、项目说明和站点说明的完整 Markdown 正文，适合需要一次读取全文的场景。
+
+生成过程只读取已发布且未被标记为 `noindex` 的公开页面，不包含草稿、评论、Token 或私有配置；每篇文章同时输出 `index.md`、Atom 和 RSS 条目。站点名称、描述或文章增减后，下次构建会自动更新这些入口，不需要手工同步清单。
+
+## 七、发布前后，我会检查这些
 
 | 看到的问题 | 先检查这里 |
 | --- | --- |
@@ -246,4 +257,4 @@ GitHub Actions 会执行这些无凭据检查，但不会自动部署 API；维�
 
 - [本站公开源码](https://github.com/DearLicy/dearlicy.github.io) · [实际部署记录](https://github.com/DearLicy/dearlicy.github.io/actions)
 - [Hexo 文档](https://hexo.io/zh-cn/docs/) · [安知鱼主题源码](https://github.com/anzhiyu-c/hexo-theme-anzhiyu)
-- [友链维护说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/friend-links.md) · [CF 节点部署说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/cf-node-launcher.md) · [本站隐私与评论说明](/privacy/)
+- [友链维护说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/friend-links.md) · [EdgeTunnel 节点部署说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/edgetunnel.md) · [本站隐私与评论说明](/privacy/)

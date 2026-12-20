@@ -1,15 +1,16 @@
-# DearLicy CF Node Launcher Pages API
+# DearLicy EdgeTunnel Pages API
 
-博客工具页 `/lab/cf-node-launcher/` 的无状态 Cloudflare API 转发服务。页面静态托管在 GitHub Pages；API 与上游在线版一致，部署为 **Cloudflare Pages Advanced Mode 函数（`_worker.js`）**，不使用 `workers.dev` 的独立 Worker。
+博客工具页 `/lab/edgetunnel/` 的无状态 Cloudflare API 转发服务。页面静态托管在 GitHub Pages；API 与上游在线版一致，部署为 **Cloudflare Pages Advanced Mode 函数（`_worker.js`）**，不使用 `workers.dev` 的独立 Worker。
 
 上游能力来自 [0xkaka/cf-node-launcher](https://github.com/0xkaka/cf-node-launcher)（MIT），本目录保留其许可证与改造说明。
 
-完整架构、在线能力边界、部署步骤与排障见 [`docs/cf-node-launcher.md`](../../docs/cf-node-launcher.md)。
+完整架构、在线能力边界、部署步骤与排障见 [`docs/edgetunnel.md`](../../docs/edgetunnel.md)。
 
 ## 安全边界
 
 - **不收集 Token**：Token 仅存在于用户当前页面内存和单次 HTTPS 请求体中，不写入 KV、日志、localStorage、sessionStorage 或 URL。
 - **不保存 Token**：部署完成后，页面会提醒用户前往 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 删除本次创建的一次性 Token；删除不会影响已部署节点。
+- **严格识别项目归属**：默认节点项目名为 `dearlicy-edge-kit`，也支持自定义。部署时会写入 `EDGETUNNEL_MANAGED=dearlicy-edgetunnel-v1` 与 KV `meta.managed_by=dearlicy-edgetunnel`；同名但并非本工具创建的 Pages 项目会被拒绝覆盖、恢复和热更新。
 - **来源白名单**：`ALLOWED_ORIGINS` 默认只允许 `https://dearlicy.github.io`，所有 `POST /api/*` 都会校验 `Origin`。
 - **在线版收敛高风险能力**：
   - `/api/screen-proxyips` 关闭任意目标端口探测，避免 SSRF / 端口扫描滥用；页面使用上游定时真探针快照 `/api/auto-hunt-proxyips`。
@@ -35,9 +36,9 @@
 修改 `src/` 后必须重新构建：
 
 ```bash
-node workers/cf-node-launcher/build.mjs
-node workers/cf-node-launcher/build-pages.mjs
-node --test workers/cf-node-launcher/test/worker.test.mjs
+node workers/edgetunnel/build.mjs
+node workers/edgetunnel/build-pages.mjs
+node --test workers/edgetunnel/test/worker.test.mjs
 ```
 
 Pages 工作流会执行上述构建、`worker.js` 生成一致性检查和测试，但不会自动部署 API；上线仍需维护者使用自己的 Cloudflare 账号部署。
@@ -47,7 +48,7 @@ Pages 工作流会执行上述构建、`worker.js` 生成一致性检查和测�
 需要 Cloudflare 账号，并登录 Wrangler：
 
 ```bash
-cd workers/cf-node-launcher
+cd workers/edgetunnel
 npx wrangler login
 npx wrangler pages deploy
 ```
@@ -67,7 +68,7 @@ https://dearlicy-edge-kit.pages.dev
 `tools/finalize.mjs` 会把以下元信息注入每个生成页面的 `<head>`，供主题内工具页在直接访问和 PJAX 进入时定位 Pages API：
 
 ```html
-<meta name="cf-launcher-api" content="https://dearlicy-edge-kit.pages.dev">
+<meta name="edgetunnel-api" content="https://dearlicy-edge-kit.pages.dev">
 ```
 
 如果更换 Pages 项目名称或绑定自定义域名，请同步修改 `tools/finalize.mjs` 中的该地址。
@@ -82,8 +83,8 @@ https://dearlicy-edge-kit.pages.dev
 本地预览博客时，可将本地地址加入白名单：
 
 ```bash
-node workers/cf-node-launcher/build-pages.mjs
-cd workers/cf-node-launcher
+node workers/edgetunnel/build-pages.mjs
+cd workers/edgetunnel
 npx wrangler pages dev pages-dist --port 8787 \
   --binding ALLOWED_ORIGINS=https://dearlicy.github.io,http://localhost:4000
 ```
@@ -98,10 +99,11 @@ npx wrangler pages dev pages-dist --port 8787 \
 | `GET /api/sub` | 否 | 根据 host、UUID、WS 路径生成 Clash / sing-box / Base64 订阅 |
 | `POST /api/verify-token` | 是 | 校验 Token 并读取账户、DNS 权限、托管域名与已有项目 |
 | `POST /api/list-projects` | 是 | 切换账户后读取 Pages 项目列表 |
-| `POST /api/deploy` | 是 | 创建 Pages 项目、KV、环境变量并上传 EdgeTunnel |
-| `POST /api/recover-pages` | 是 | 从已有 Pages 项目恢复订阅与配置 |
-| `POST /api/update-kv-config` | 是 | 热更新 ProxyIP、SOCKS5/HTTP 出口、自定义优选入口 |
-| `POST /api/bind-domain` | 是 | 绑定自定义域名并自动建 CNAME |
+| `POST /api/inspect-project` | 是 | 检测项目是否存在、是否由本工具创建，并返回归属类型与原因 |
+| `POST /api/deploy` | 是 | 仅创建或更新本工具拥有的 Pages 项目、KV、环境变量并上传 EdgeTunnel |
+| `POST /api/recover-pages` | 是 | 仅从本工具创建的 Pages 项目恢复订阅与配置 |
+| `POST /api/update-kv-config` | 是 | 校验项目归属后热更新 ProxyIP、SOCKS5/HTTP 出口、自定义优选入口 |
+| `POST /api/bind-domain` | 是 | 校验项目归属后绑定自定义域名并自动建 CNAME |
 | `POST /api/check-domain` | 视域名而定 | 检查节点 `/health` 可达性；非 `pages.dev` 需 Token 确认项目归属 |
 | `POST /api/quick-sub` | 否 | 为已有节点离线生成订阅、二维码与深链 |
 | `POST /api/auto-hunt-proxyips` | 否 | 按地区读取上游定时真探针 ProxyIP 快照 |
@@ -116,7 +118,8 @@ npx wrangler pages dev pages-dist --port 8787 \
 
 - CORS 预检与来源拒绝；
 - Token 只发送给 Cloudflare API、响应与错误不泄露 Token；
-- 健康检查、订阅生成、Token 校验、部署、恢复、KV 热更新、域名绑定、连通性检测；
+- 健康检查、订阅生成、Token 校验、项目归属检测、默认与自定义项目名、部署、恢复、KV 热更新、域名绑定、连通性检测；
+- 同名普通 Pages 项目拒绝覆盖、恢复和 KV 写入；
 - 快捷订阅与 ProxyIP 快照筛选；
 - 在线版关闭任意端口探测和边缘测速；
 - 自定义域名探测的归属校验。

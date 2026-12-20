@@ -1,12 +1,12 @@
-// Embedded CF node launcher for the Anzhiyu blog page. Loaded by tools/finalize.mjs with PJAX support.
+// Embedded EdgeTunnel console for the Anzhiyu blog page. Loaded by tools/finalize.mjs with PJAX support.
 (function () {
   'use strict';
 
-  if (window.__dearlicyCfLauncherLoaded) return;
-  window.__dearlicyCfLauncherLoaded = true;
+  if (window.__dearlicyEdgeTunnelLoaded) return;
+  window.__dearlicyEdgeTunnelLoaded = true;
 
   const API_BASE = (
-    document.querySelector('meta[name="cf-launcher-api"]')?.getAttribute('content') || ''
+    document.querySelector('meta[name="edgetunnel-api"]')?.getAttribute('content') || ''
   ).replace(/\/+$/, '');
 
   const CF_TOKEN_BASIC_URL =
@@ -19,7 +19,7 @@
       ]),
     ) +
     '&accountId=*&name=' +
-    encodeURIComponent('一键部署工具-基础');
+    encodeURIComponent('EdgeTunnel 节点部署-基础');
 
   const CF_TOKEN_FULL_URL =
     'https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=' +
@@ -33,14 +33,14 @@
       ]),
     ) +
     '&accountId=*&zoneId=all&name=' +
-    encodeURIComponent('一键部署工具-含域名');
+    encodeURIComponent('EdgeTunnel 节点部署-含域名');
 
   const TOKEN_DELETE_URL = 'https://dash.cloudflare.com/profile/api-tokens';
   const MODAL_IDS = ['quickModal', 'screenerModal', 'qrModal'];
   const NODE_PROBE_TIMEOUT_MS = 3500;
   const NODE_PROBE_CONCURRENCY = 6;
   const BACKGROUND_INERT_SELECTORS = [
-    '.cf-launcher-main',
+    '.edgetunnel-main',
     '#page-header',
     '#footer',
     '#rightside',
@@ -78,6 +78,8 @@
     toastHideTimer: null,
     activeProbes: new Set(),
     recovering: false,
+    inspecting: false,
+    inspectedProject: null,
   };
 
   const $ = (id) => document.getElementById(id);
@@ -89,7 +91,13 @@
 
   function setMessage(el, kind, text) {
     if (!el) return;
-    el.className = 'msg' + (kind ? ' ' + kind : '');
+    const noteKind = {
+      'msg-ok': 'success',
+      'msg-err': 'danger',
+      'msg-info': 'info',
+      'msg-warn': 'warning',
+    }[kind] || 'info';
+    el.className = `note ${noteKind} modern et-note`;
     el.textContent = text;
     el.hidden = false;
   }
@@ -101,7 +109,7 @@
   }
 
   function isAlive() {
-    return state.mounted && !state.disposed && Boolean($('cf-launcher'));
+    return state.mounted && !state.disposed && Boolean($('edgetunnel'));
   }
 
   function cancelledError() {
@@ -308,7 +316,7 @@
       }
       if (text) text.textContent = '部署 API 离线';
       if (notice && noticeText) {
-        notice.className = 'notice notice-warn';
+        notice.className = 'note warning modern et-note';
         notice.hidden = false;
         noticeText.textContent = `无法连接部署 API：${error.message} 页面仍可离线生成订阅，但验证 Token 和创建节点需要部署 API 在线。`;
       }
@@ -334,10 +342,10 @@
   function renderQr(container, value, size) {
     if (!container) return;
     try {
-      if (!window.LauncherQR || typeof window.LauncherQR.toSvg !== 'function') {
+      if (!window.EdgeTunnelQR || typeof window.EdgeTunnelQR.toSvg !== 'function') {
         throw new Error('二维码组件尚未加载。');
       }
-      container.innerHTML = window.LauncherQR.toSvg(String(value || ''), size);
+      container.innerHTML = window.EdgeTunnelQR.toSvg(String(value || ''), size);
     } catch (error) {
       container.textContent = error.message || '二维码生成失败';
     }
@@ -410,28 +418,112 @@
   function renderProjects() {
     const box = $('recoverBox');
     const chips = $('recoverChips');
+    const otherHint = $('otherProjectsHint');
     chips.replaceChildren();
-    if (!Array.isArray(state.projects) || !state.projects.length) {
+    const projects = Array.isArray(state.projects) ? state.projects : [];
+    const managed = projects.filter((project) => project && project.is_managed);
+    const others = projects.filter((project) => project && !project.is_managed);
+    if (!projects.length) {
       box.hidden = true;
       return;
     }
     box.hidden = false;
-    for (const project of state.projects) {
+    for (const project of managed) {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'chip';
-      chip.title = `尝试恢复 ${project.name}`;
+      chip.className = 'chip btn-anzhiyu';
+      chip.title = `恢复 ${project.name} 的订阅`;
       const label = document.createElement('span');
       label.textContent = project.name;
       chip.appendChild(label);
-      if (project.is_managed || project.is_yunfan) {
-        const tag = document.createElement('span');
-        tag.className = 'chip-tag';
-        tag.textContent = '可恢复';
-        chip.appendChild(tag);
-      }
+      const tag = document.createElement('span');
+      tag.className = 'chip-tag';
+      tag.textContent = project.managed_kind === 'legacy' ? '旧版节点 · 可恢复' : 'EdgeTunnel · 可恢复';
+      chip.appendChild(tag);
       listen(chip, 'click', () => recoverProject(project.name));
       chips.appendChild(chip);
+    }
+    if (otherHint) {
+      otherHint.hidden = !others.length;
+      if (others.length) {
+        const names = others.slice(0, 3).map((project) => project.name).join('、');
+        otherHint.textContent = `账号中还有 ${others.length} 个其他 Pages 项目${names ? `（${names}${others.length > 3 ? '…' : ''}）` : ''}，本工具不会读取或修改它们。`;
+      }
+    }
+  }
+
+  function clearProjectInspection() {
+    state.inspectedProject = null;
+    const status = $('projectInspectStatus');
+    if (status) {
+      status.hidden = true;
+      status.textContent = '';
+    }
+    const recover = $('btnRecoverDetected');
+    if (recover) recover.hidden = true;
+  }
+
+  function normalizeProjectNameInput() {
+    const input = $('projectNameInput');
+    if (!input) return '';
+    const value = input.value.trim().toLowerCase();
+    if (value !== input.value) input.value = value;
+    return value;
+  }
+
+  async function inspectProjectName({ announce = true } = {}) {
+    if (!isAlive()) return null;
+    const input = $('projectNameInput');
+    const status = $('projectInspectStatus');
+    const recover = $('btnRecoverDetected');
+    const name = normalizeProjectNameInput();
+    if (!name) {
+      setMessage(status, 'msg-err', '请先填写节点项目名称。');
+      if (recover) recover.hidden = true;
+      return null;
+    }
+    if (!/^[a-z0-9][a-z0-9-]{1,56}[a-z0-9]$/.test(name)) {
+      setMessage(status, 'msg-err', '项目名称需要 3~58 位，只能使用小写字母、数字和连字符，且首尾不能是连字符。');
+      if (recover) recover.hidden = true;
+      return null;
+    }
+    if (!state.token || !state.accountId) {
+      setMessage(status, 'msg-err', '请先返回上一步，用 Token 连接 Cloudflare 账户。');
+      if (recover) recover.hidden = true;
+      return null;
+    }
+    if (state.inspecting) return null;
+    state.inspecting = true;
+    if (announce) setMessage(status, 'msg-info', `正在检测项目「${name}」…`);
+    try {
+      const data = await apiPost('/api/inspect-project', {
+        token: state.token,
+        account_id: state.accountId,
+        project_name: name,
+      }, 20000);
+      if (!isAlive()) return null;
+      state.inspectedProject = data;
+      if (data.is_managed) {
+        setMessage(
+          status,
+          'msg-ok',
+          `${data.message}${data.managed_kind === 'legacy' ? '（识别为旧版节点项目）' : ''}`,
+        );
+      } else if (data.exists) {
+        setMessage(status, 'msg-err', data.message);
+      } else {
+        setMessage(status, 'msg-info', data.message);
+      }
+      if (recover) recover.hidden = !data.is_managed;
+      return data;
+    } catch (error) {
+      if (!isAlive() || isCancelled(error)) return null;
+      state.inspectedProject = null;
+      setMessage(status, 'msg-err', `检测失败：${error.message}`);
+      if (recover) recover.hidden = true;
+      return null;
+    } finally {
+      if (isAlive()) state.inspecting = false;
     }
   }
 
@@ -477,7 +569,7 @@
 
     $('quickSubNote').hidden = !quick;
     $('step3-title').textContent = quick ? '订阅已生成，立即使用' : '节点已部署，立即使用';
-    const kicker = document.querySelector('#step3View .result-card .card-kicker');
+    const kicker = document.querySelector('#step3View .result-card .et-kicker');
     if (kicker) kicker.textContent = quick ? '快捷订阅 · 已就绪' : 'STEP 03 · 已就绪';
 
     setText('resSubUrl', sub.universal_url || '-');
@@ -589,7 +681,7 @@
       info.append(name, address);
 
       const actions = document.createElement('div');
-      actions.className = 'btn-row';
+      actions.className = 'et-btn-row';
       const result = latMap ? latMap.get(nodeKey(node)) : null;
       if (result) {
         const pill = document.createElement('span');
@@ -608,13 +700,13 @@
 
       const qrButton = document.createElement('button');
       qrButton.type = 'button';
-      qrButton.className = 'btn btn-ghost btn-sm';
+      qrButton.className = 'btn btn-anzhiyu btn-ghost btn-sm';
       qrButton.textContent = '扫码';
       listen(qrButton, 'click', () => openQr(node.label || '节点', node.uri));
 
       const copyButton = document.createElement('button');
       copyButton.type = 'button';
-      copyButton.className = 'btn btn-ghost btn-sm';
+      copyButton.className = 'btn btn-anzhiyu btn-ghost btn-sm';
       copyButton.textContent = '复制';
       listen(copyButton, 'click', () => copyText(node.uri, ` ${node.label || '节点'}`));
 
@@ -861,16 +953,16 @@
       meta.append(titleLine, detail);
 
       const actions = document.createElement('div');
-      actions.className = 'btn-row';
+      actions.className = 'et-btn-row';
       const copyButton = document.createElement('button');
       copyButton.type = 'button';
-      copyButton.className = 'btn btn-ghost btn-sm';
+      copyButton.className = 'btn btn-anzhiyu btn-ghost btn-sm';
       copyButton.textContent = '复制';
       listen(copyButton, 'click', () => copyText(raw, ' ProxyIP'));
 
       const useButton = document.createElement('button');
       useButton.type = 'button';
-      useButton.className = 'btn btn-soft btn-sm';
+      useButton.className = 'btn btn-anzhiyu btn-soft btn-sm';
       useButton.textContent = canHotWrite ? '热写 KV' : '填入部署';
       listen(useButton, 'click', () => applyScreenerProxy(raw));
       actions.append(copyButton, useButton);
@@ -1147,6 +1239,8 @@
     state.screenerData = null;
     state.screenerRegion = 'ALL';
     state.recovering = false;
+    state.inspecting = false;
+    state.inspectedProject = null;
 
     $('tokenForm').reset();
     $('deployForm').reset();
@@ -1166,6 +1260,8 @@
     $('recoverChips').replaceChildren();
     $('recoverBox').hidden = true;
     $('accountRow').hidden = true;
+    clearProjectInspection();
+    if ($('otherProjectsHint')) $('otherProjectsHint').hidden = true;
     hideMessage($('step1Err'));
     hideMessage($('step2Err'));
     hideMessage($('step2Ok'));
@@ -1247,6 +1343,15 @@
     listen($('btnBack1'), 'click', () => setStep(1));
     listen($('btnReset'), 'click', () => resetLauncher());
     listen($('btnForgetToken'), 'click', () => clearTokenMemory());
+    listen($('btnInspectProject'), 'click', () => {
+      withBusy($('btnInspectProject'), '检测中…', () => inspectProjectName());
+    });
+    listen($('btnRecoverDetected'), 'click', () => {
+      const project = state.inspectedProject;
+      if (project && project.is_managed) recoverProject(project.project_name);
+    });
+    listen($('projectNameInput'), 'input', clearProjectInspection);
+    listen($('projectNameInput'), 'blur', normalizeProjectNameInput);
 
     listen($('btnToggleEye'), 'click', () => {
       const input = $('cfTokenInput');
@@ -1322,6 +1427,7 @@
       state.accountId = select.value;
       state.projects = [];
       renderProjects();
+      clearProjectInspection();
       updateAccountSummary();
       hideMessage($('step2Err'));
       select.disabled = true;
@@ -1350,10 +1456,16 @@
         setStep(1);
         return;
       }
+      const projectName = normalizeProjectNameInput() || 'dearlicy-edge-kit';
+      if (!/^[a-z0-9][a-z0-9-]{1,56}[a-z0-9]$/.test(projectName)) {
+        setMessage($('step2Err'), 'msg-err', '项目名称需要 3~58 位，只能使用小写字母、数字和连字符，且首尾不能是连字符。');
+        $('projectNameInput').focus();
+        return;
+      }
       const payload = {
         token: state.token,
         account_id: state.accountId,
-        project_name: $('projectNameInput').value.trim() || null,
+        project_name: projectName,
         admin_password: $('adminPasswordInput').value.trim() || null,
         uuid: $('customUuidInput').value.trim() || null,
         proxy_ip: $('proxyIpInput').value.trim(),
@@ -1367,6 +1479,14 @@
 
       await withBusy($('btnDeploy'), '正在创建 KV 并上传 EdgeTunnel…', async () => {
         try {
+          let inspection = state.inspectedProject;
+          if (!inspection || inspection.project_name !== projectName) {
+            inspection = await inspectProjectName({ announce: false });
+          }
+          if (!inspection) throw new Error('项目检测未完成，请稍后重试。');
+          if (inspection.exists && !inspection.is_managed) {
+            throw new Error(`项目「${projectName}」已被其他 Pages 项目占用。为避免覆盖，它不是本工具的节点项目，请换一个名称。`);
+          }
           const data = await apiPost('/api/deploy', payload, 60000);
           if (!isAlive()) return;
           showResult(data, { quick: false });
@@ -1402,11 +1522,11 @@
       if (!state.deployment || !state.deployment.subscription) return;
       const sub = state.deployment.subscription;
       if (state.fmt === 'clash') {
-        downloadFile('cf-node-clash.yaml', sub.clash_yaml, 'text/yaml;charset=utf-8');
+        downloadFile('edgetunnel-clash.yaml', sub.clash_yaml, 'text/yaml;charset=utf-8');
       } else if (state.fmt === 'singbox') {
-        downloadFile('cf-node-singbox.json', sub.singbox_json, 'application/json;charset=utf-8');
+        downloadFile('edgetunnel-singbox.json', sub.singbox_json, 'application/json;charset=utf-8');
       } else if (state.fmt === 'base64') {
-        downloadFile('cf-node-base64.txt', sub.base64_content, 'text/plain;charset=utf-8');
+        downloadFile('edgetunnel-base64.txt', sub.base64_content, 'text/plain;charset=utf-8');
       }
     });
 
@@ -1703,12 +1823,14 @@
     state.screenerData = null;
     state.screenerRegion = 'ALL';
     state.recovering = false;
+    state.inspecting = false;
+    state.inspectedProject = null;
     state.apiOnline = false;
     state.step = 1;
   }
 
   function mount() {
-    if (!document.getElementById('cf-launcher')) return;
+    if (!document.getElementById('edgetunnel')) return;
     if (state.mounted && !state.disposed) return;
     if (!state.disposed) teardown();
     state.instanceController = new AbortController();
@@ -1721,7 +1843,7 @@
   }
 
   function boot() {
-    if (document.getElementById('cf-launcher')) mount();
+    if (document.getElementById('edgetunnel')) mount();
   }
 
   document.addEventListener('pjax:send', teardown);

@@ -1,13 +1,29 @@
 {
-  "title": "李初一",
-  "subtitle": "",
-  "description": "李初一的个人博客，记录开源项目、实用教程与 AI 相关笔记。",
+  "title": "DearLicy",
+  "subtitle": "项目、技术教程与实用工具",
+  "description": "DearLicy 的个人博客：分享开源项目、可复现的技术教程与 AI 实用工具，记录果幕 Dramora、JMora、EdgeTunnel 等项目的设计、实现和使用指南。",
+  "keywords": [
+    "DearLicy",
+    "李初一",
+    "个人博客",
+    "开源项目",
+    "技术教程",
+    "AI 工具",
+    "果幕 Dramora",
+    "JMora",
+    "EdgeTunnel",
+    "Cloudflare Pages"
+  ],
   "author": "李初一",
   "language": "zh-CN",
   "timezone": "Asia/Shanghai",
   "url": "https://dearlicy.github.io",
   "root": "/",
   "permalink": "posts/:name/",
+  "pretty_urls": {
+    "trailing_index": false,
+    "trailing_html": true
+  },
   "theme": "anzhiyu",
   "per_page": 10,
   "highlight": {

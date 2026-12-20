@@ -1,4 +1,4 @@
-// 一键部署工具 (cf-node-launcher) — 增强版 EdgeTunnel Cloudflare Pages _worker.js 模板
+// DearLicy EdgeTunnel — Cloudflare Pages _worker.js 模板（上游基于 cf-node-launcher）
 // 支持：VLESS over WebSocket (cloudflare:sockets)、PROXYIP 借道落地、原生 SOCKS5 / HTTP 全流量落地出站、
 // Workers KV 实时热更新（修改配置无需重新部署 Pages）、多格式 /sub 订阅与中文 /admin 后台。
 import { connect } from 'cloudflare:sockets';
@@ -78,7 +78,7 @@ export default {
       if (url.pathname === '/health') {
         return Response.json({
           ok: true,
-          service: 'cf-node-launcher',
+          service: 'dearlicy-edgetunnel',
           host: url.hostname,
           outbound_mode: cfg.outboundProxy ? 'chained-proxy' : (cfg.proxyIP ? 'proxyip' : 'direct'),
         });
@@ -352,7 +352,7 @@ function buildSubscriptionResponse(request, url, cfg) {
     return new Response(buildClashYaml(cfg), {
       headers: {
         'content-type': 'text/yaml; charset=utf-8',
-        'content-disposition': 'attachment; filename="cf-node-clash.yaml"',
+        'content-disposition': 'attachment; filename="edgetunnel-clash.yaml"',
         'profile-update-interval': '12',
       },
     });
@@ -361,7 +361,7 @@ function buildSubscriptionResponse(request, url, cfg) {
     return new Response(buildSingboxJson(cfg), {
       headers: {
         'content-type': 'application/json; charset=utf-8',
-        'content-disposition': 'attachment; filename="cf-node-singbox.json"',
+        'content-disposition': 'attachment; filename="edgetunnel-singbox.json"',
         'profile-update-interval': '12',
       },
     });

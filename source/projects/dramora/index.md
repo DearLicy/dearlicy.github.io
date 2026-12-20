@@ -3,6 +3,7 @@ aside: false
 comments: false
 title: "果幕 · Dramora"
 description: "果幕是黄果短剧的非官方 Flutter 客户端，专注竖屏切集、本机续播和弱网观看。"
+keywords: [果幕, Dramora, 黄果短剧, Flutter, 客户端, 开源项目, DearLicy]
 ---
 
 <div class="project-detail-hero project-card--dramora">

@@ -3,6 +3,7 @@ aside: false
 comments: false
 title: "JMora"
 description: "JMora 是禁漫天堂的非官方 Flutter 客户端，提供漫画双阅读模式、页码续读与手机桌面自适应布局。"
+keywords: [JMora, 漫画客户端, Flutter, 阅读器, 开源项目, DearLicy]
 ---
 
 <div class="project-detail-hero project-card--jmora">

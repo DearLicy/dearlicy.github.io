@@ -269,5 +269,5 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${dim}" height="${dim}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${paths.join('')}" fill="#090d16"/></svg>`;
   }
 
-  global.LauncherQR = { toSvg };
+  global.EdgeTunnelQR = { toSvg };
 })(window);

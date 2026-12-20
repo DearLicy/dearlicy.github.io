@@ -1,5 +1,5 @@
 /**
- * DearLicy · CF Node Launcher Pages API.
+ * DearLicy · EdgeTunnel Pages API.
  *
  * Adapted from 0xkaka/cf-node-launcher (MIT, https://github.com/0xkaka/cf-node-launcher)
  * for the DearLicy blog single-page console. The UI is served by GitHub Pages; this
@@ -19,6 +19,10 @@ const CF_API_BASE = 'https://api.cloudflare.com/client/v4';
 const DEFAULT_PROXYIP_FEED_URL = 'https://raw.githubusercontent.com/0xkaka/cf-node-launcher/proxyip-data/proxyips.json';
 const DEFAULT_ALLOWED_ORIGINS = 'https://dearlicy.github.io';
 const MAX_JSON_BODY = 262144;
+const DEFAULT_PROJECT_NAME = 'dearlicy-edge-kit';
+const MANAGED_ENV_KEY = 'EDGETUNNEL_MANAGED';
+const MANAGED_MARKER = 'dearlicy-edgetunnel-v1';
+const MANAGED_META_BY = 'dearlicy-edgetunnel';
 
 const DEFAULT_ENDPOINTS = __DEFAULT_ENDPOINTS_JSON__;
 const EDGETUNNEL_TEMPLATE = __EDGETUNNEL_TEMPLATE_JSON__;
@@ -429,7 +433,7 @@ function generatePassword(length = 12) {
 
 function sanitizeProjectName(rawName) {
   if (!rawName || !String(rawName).trim()) {
-    return `cfnode-${randomHex(4)}`;
+    return DEFAULT_PROJECT_NAME;
   }
   const name = String(rawName).trim().toLowerCase();
   if (!PROJECT_NAME_RE.test(name)) {
@@ -448,7 +452,7 @@ function friendlyCfError(status, payload, defaultMsg) {
     if (status === 401 || status === 403 || code === 9109 || code === 10000) {
       msg = `Cloudflare 权限不足或 Token 无效（${rawMsg || `HTTP ${status}`}）。请确认已按指引勾选 Account 级 Pages、Workers KV、Account Settings 权限。`;
     } else if (code === 8000007) {
-      msg = '同名 Pages 项目已存在，请换一个项目名或直接从已有项目恢复。';
+      msg = '同名 Pages 项目已存在。请先检测它是否为本工具的节点项目，或换一个项目名。';
     } else if (code === 8000015) {
       msg = '该自定义域名已绑定到当前或其它 Pages 项目。';
     } else if (rawMsg) {
@@ -462,7 +466,7 @@ async function cfRequest(method, path, token, opts = {}) {
   const url = `${CF_API_BASE}${path}`;
   const headers = {
     Authorization: `Bearer ${token}`,
-    'User-Agent': 'cf-node-launcher/1.2-web',
+    'User-Agent': 'dearlicy-edgetunnel/1.1',
   };
   let body;
   if (opts.jsonBody !== undefined) {
@@ -504,20 +508,98 @@ async function cfRequest(method, path, token, opts = {}) {
   return payload;
 }
 
+function getProductionConfig(p) {
+  return (p && p.deployment_configs && p.deployment_configs.production) || {};
+}
+
+function envVarValue(envVars, key) {
+  const item = envVars && envVars[key];
+  if (!item) return '';
+  if (typeof item === 'string') return item;
+  return item.value === undefined || item.value === null ? '' : String(item.value);
+}
+
+function projectKvId(p) {
+  const kvBindings = getProductionConfig(p).kv_namespaces || {};
+  const binding = kvBindings.KV;
+  return binding && binding.namespace_id ? String(binding.namespace_id) : null;
+}
+
 function summarizeProject(p) {
   const prodCfg = (p.deployment_configs && p.deployment_configs.production) || {};
   const kvBindings = prodCfg.kv_namespaces || {};
   const envVars = prodCfg.env_vars || {};
   const name = String(p.name || '');
-  const isManaged = Boolean(
-    name.startsWith('cfnode-') || name.startsWith('yunfan-') || ('UUID' in envVars) || ('KV' in kvBindings),
-  );
+  const marker = envVarValue(envVars, MANAGED_ENV_KEY);
+  const uuidValue = envVarValue(envVars, 'UUID').trim();
+  const wsPathValue = envVarValue(envVars, 'WS_PATH').trim();
+  const hasKvBinding = Boolean(kvBindings.KV && kvBindings.KV.namespace_id);
+  const hasMarker = marker === MANAGED_MARKER;
+  const hasLegacyShape = UUID_RE.test(uuidValue) && Boolean(wsPathValue) && hasKvBinding;
+  const isManaged = hasMarker || hasLegacyShape;
   return {
     name,
     subdomain: p.subdomain || `${name}.pages.dev`,
     domains: Array.isArray(p.domains) ? p.domains : [],
     created_on: p.created_on || '',
     is_managed: isManaged,
+    managed_kind: hasMarker ? 'edgetunnel' : hasLegacyShape ? 'legacy' : null,
+  };
+}
+
+async function getPagesProject(token, acct, projectName) {
+  try {
+    const res = await cfRequest('GET', `/accounts/${acct}/pages/projects/${encodeURIComponent(projectName)}`, token);
+    return res.result || null;
+  } catch (err) {
+    if (err instanceof AppError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+async function requireManagedProject(token, acct, projectName) {
+  const proj = await getPagesProject(token, acct, projectName);
+  if (!proj) {
+    throw new AppError(`未找到 Pages 项目「${projectName}」，请检查项目名称或 Cloudflare 账户。`, 404);
+  }
+  const summary = summarizeProject(proj);
+  if (!summary.is_managed) {
+    throw new AppError(
+      `项目「${projectName}」不是 EdgeTunnel 节点项目，本工具不会读取或修改它。请核对项目名，或换一个名称部署。`,
+      409,
+    );
+  }
+  return { proj, summary };
+}
+
+async function inspectPagesProject(body) {
+  const token = validateTokenFormat(body.token);
+  const acct = normalizeAccountId(body.account_id);
+  const projectName = normalizeProjectName(body.project_name || DEFAULT_PROJECT_NAME);
+  const proj = await getPagesProject(token, acct, projectName);
+  if (!proj) {
+    return {
+      ok: true,
+      exists: false,
+      project_name: projectName,
+      is_managed: false,
+      managed_kind: null,
+      reason: 'not_found',
+      message: `未找到名为「${projectName}」的 Pages 项目，可以使用这个名称部署新节点。`,
+    };
+  }
+  const summary = summarizeProject(proj);
+  return {
+    ok: true,
+    exists: true,
+    project_name: projectName,
+    is_managed: summary.is_managed,
+    managed_kind: summary.managed_kind,
+    reason: summary.is_managed ? 'managed' : 'not_managed',
+    project: summary,
+    message: summary.is_managed
+      ? '这是本工具创建的 EdgeTunnel 节点项目，可直接恢复订阅或继续更新部署。'
+      : '该项目已存在，但不是本工具创建的节点项目，本工具不会修改它。请换一个项目名。',
   };
 }
 
@@ -652,9 +734,10 @@ async function bindCustomDomain({ token: rawToken, accountId, projectName, domai
   const token = validateTokenFormat(rawToken);
   const acct = normalizeAccountId(accountId);
   const proj = normalizeProjectName(projectName);
-  const targetKvIdInput = normalizeKvId(kvId);
   const hostname = normalizeBindHostname(domain);
-  const pagesTarget = `${proj}.pages.dev`;
+  const { proj: projectRecord } = await requireManagedProject(token, acct, proj);
+  const pagesTarget = projectRecord.subdomain || `${proj}.pages.dev`;
+  const targetKvId = projectKvId(projectRecord);
 
   const zRes = await cfRequest('GET', '/zones?per_page=50', token);
   const zones = Array.isArray(zRes.result) ? zRes.result : [];
@@ -701,18 +784,9 @@ async function bindCustomDomain({ token: rawToken, accountId, projectName, domai
     }
   }
 
-  let targetKvId = targetKvIdInput;
-  if (!targetKvId) {
-    try {
-      const project = (await cfRequest('GET', `/accounts/${acct}/pages/projects/${proj}`, token)).result || {};
-      const kvBindings = ((project.deployment_configs || {}).production || {}).kv_namespaces || {};
-      targetKvId = (kvBindings.KV || {}).namespace_id || null;
-    } catch {
-      targetKvId = null;
-    }
-  }
   if (targetKvId) {
     const meta = (await kvGetJson(token, acct, targetKvId, 'meta')) || {};
+    meta.managed_by = MANAGED_META_BY;
     meta.custom_domain = hostname;
     meta.updated_at = new Date().toISOString();
     try {
@@ -752,11 +826,73 @@ async function deployEdgetunnelPages(body) {
   const finalOutbound = String(body.outbound_proxy || '').trim();
   const finalPrefix = (String(body.node_prefix || 'CF节点').trim() || 'CF节点').slice(0, 32);
 
-  // 1. Ensure KV namespace
-  const kvId = await ensureKvNamespace(token, accountId, `${projName}-kv`);
+  // 1. Never overwrite a Pages project that was not created by EdgeTunnel.
+  const existingProject = await getPagesProject(token, acct, projName);
+  if (existingProject && !summarizeProject(existingProject).is_managed) {
+    throw new AppError(
+      `项目「${projName}」已存在，但不是 EdgeTunnel 节点项目。为避免覆盖其他 Pages 项目，本次不会修改它，请换一个项目名。`,
+      409,
+    );
+  }
 
-  // 2. Write KV meta
+  // 2. Ensure the node has a KV namespace without touching unrelated projects.
+  const kvId = (existingProject && projectKvId(existingProject)) ||
+    await ensureKvNamespace(token, accountId, `${projName}-kv`);
+
+  // 3. Create or update Pages project only after ownership is confirmed.
+  const prodConfig = {
+    compatibility_date: '2024-09-23',
+    env_vars: {
+      UUID: { type: 'plain_text', value: finalUuid },
+      ADMIN_PASSWORD: { type: 'secret_text', value: finalPwd },
+      PROXYIP: { type: 'plain_text', value: finalProxyIp },
+      OUTBOUND_PROXY: { type: 'secret_text', value: finalOutbound },
+      WS_PATH: { type: 'plain_text', value: finalWsPath },
+      [MANAGED_ENV_KEY]: { type: 'plain_text', value: MANAGED_MARKER },
+    },
+    kv_namespaces: {
+      KV: { namespace_id: kvId },
+    },
+  };
+  let pagesSubdomain = (existingProject && existingProject.subdomain) || `${projName}.pages.dev`;
+  if (existingProject) {
+    const patchRes = await cfRequest('PATCH', `/accounts/${acct}/pages/projects/${encodeURIComponent(projName)}`, token, {
+      jsonBody: { deployment_configs: { production: prodConfig, preview: prodConfig } },
+    });
+    pagesSubdomain = (patchRes.result && patchRes.result.subdomain) || pagesSubdomain;
+  } else {
+    try {
+      const projRes = await cfRequest('POST', `/accounts/${acct}/pages/projects`, token, {
+        jsonBody: {
+          name: projName,
+          production_branch: 'main',
+          deployment_configs: { production: prodConfig, preview: prodConfig },
+        },
+      });
+      pagesSubdomain = (projRes.result && projRes.result.subdomain) || pagesSubdomain;
+    } catch (err) {
+      if (err instanceof AppError && err.code === 8000007) {
+        const racedProject = await getPagesProject(token, acct, projName);
+        if (!racedProject || !summarizeProject(racedProject).is_managed) {
+          throw new AppError(
+            `项目「${projName}」已存在，但不是 EdgeTunnel 节点项目。为避免覆盖其他 Pages 项目，本次不会修改它，请换一个项目名。`,
+            409,
+          );
+        }
+        const patchRes = await cfRequest('PATCH', `/accounts/${acct}/pages/projects/${encodeURIComponent(projName)}`, token, {
+          jsonBody: { deployment_configs: { production: prodConfig, preview: prodConfig } },
+        });
+        pagesSubdomain = (patchRes.result && patchRes.result.subdomain) || pagesSubdomain;
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  // 4. Write KV meta only after ownership is established.
   await kvPutJson(token, accountId, kvId, 'meta', {
+    managed_by: MANAGED_META_BY,
+    schema_version: 2,
     project_name: projName,
     uuid: finalUuid,
     admin_password: finalPwd,
@@ -767,45 +903,15 @@ async function deployEdgetunnelPages(body) {
     custom_domain: '',
     endpoints: DEFAULT_ENDPOINTS,
     created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   });
 
-  // 3. Create or patch Pages project
-  const prodConfig = {
-    compatibility_date: '2024-09-23',
-    env_vars: {
-      UUID: { type: 'plain_text', value: finalUuid },
-      ADMIN_PASSWORD: { type: 'secret_text', value: finalPwd },
-      PROXYIP: { type: 'plain_text', value: finalProxyIp },
-      OUTBOUND_PROXY: { type: 'secret_text', value: finalOutbound },
-      WS_PATH: { type: 'plain_text', value: finalWsPath },
-    },
-    kv_namespaces: {
-      KV: { namespace_id: kvId },
-    },
-  };
-  let pagesSubdomain = `${projName}.pages.dev`;
-  try {
-    const projRes = await cfRequest('POST', `/accounts/${acct}/pages/projects`, token, {
-      jsonBody: {
-        name: projName,
-        production_branch: 'main',
-        deployment_configs: { production: prodConfig, preview: prodConfig },
-      },
-    });
-    pagesSubdomain = (projRes.result && projRes.result.subdomain) || pagesSubdomain;
-  } catch (err) {
-    if (err instanceof AppError && err.code === 8000007) {
-      const patchRes = await cfRequest('PATCH', `/accounts/${acct}/pages/projects/${projName}`, token, {
-        jsonBody: { deployment_configs: { production: prodConfig, preview: prodConfig } },
-      });
-      pagesSubdomain = (patchRes.result && patchRes.result.subdomain) || pagesSubdomain;
-    } else {
-      throw err;
-    }
-  }
-
-  // 4. Direct upload minimal placeholder asset + _worker.js
-  const tokRes = await cfRequest('GET', `/accounts/${acct}/pages/projects/${projName}/upload-token`, token);
+  // 5. Direct upload minimal placeholder asset + _worker.js
+  const tokRes = await cfRequest(
+    'GET',
+    `/accounts/${acct}/pages/projects/${encodeURIComponent(projName)}/upload-token`,
+    token,
+  );
   const uploadJwt = tokRes.result && tokRes.result.jwt;
   if (!uploadJwt) throw new AppError('未能获取 Cloudflare Pages Direct Upload 临时凭证。', 502);
 
@@ -836,13 +942,13 @@ async function deployEdgetunnelPages(body) {
   form.append('branch', 'main');
   form.append('_worker.js', new Blob([workerSrc], { type: 'application/javascript' }), '_worker.js');
 
-  const depRes = await cfRequest('POST', `/accounts/${acct}/pages/projects/${projName}/deployments`, token, {
+  const depRes = await cfRequest('POST', `/accounts/${acct}/pages/projects/${encodeURIComponent(projName)}/deployments`, token, {
     formData: form,
   });
   const deploymentId = (depRes.result && depRes.result.id) || '';
   const deploymentUrl = (depRes.result && depRes.result.url) || `https://${pagesSubdomain}`;
 
-  // 5. Optional custom domain
+  // 6. Optional custom domain
   let domainBindInfo = null;
   let activeHost = pagesSubdomain;
   if (body.custom_domain && String(body.custom_domain).trim()) {
@@ -888,17 +994,13 @@ async function updateKvMeta(body) {
   const accountId = normalizeAccountId(body.account_id);
   const acct = encodeURIComponent(accountId);
   const projectName = normalizeProjectName(body.project_name);
-  let kvId = normalizeKvId(body.kv_namespace_id);
-
-  if (!kvId) {
-    const proj = (await cfRequest('GET', `/accounts/${acct}/pages/projects/${projectName}`, token)).result || {};
-    const kvBindings = ((proj.deployment_configs || {}).production || {}).kv_namespaces || {};
-    kvId = (kvBindings.KV || {}).namespace_id || null;
-  }
+  const { proj } = await requireManagedProject(token, acct, projectName);
+  let kvId = projectKvId(proj);
   if (!kvId) throw new AppError('未找到该项目绑定的 Workers KV，无法热更新配置。', 400);
   kvId = normalizeKvId(kvId);
 
   const meta = (await kvGetJson(token, acct, kvId, 'meta')) || { project_name: projectName };
+  meta.managed_by = MANAGED_META_BY;
   if ('proxy_ip' in body && body.proxy_ip !== null) meta.proxy_ip = String(body.proxy_ip).trim();
   if ('outbound_proxy' in body && body.outbound_proxy !== null) meta.outbound_proxy = String(body.outbound_proxy).trim();
 
@@ -946,7 +1048,7 @@ async function recoverPagesProject(body) {
   const acct = encodeURIComponent(accountId);
   const projectName = normalizeProjectName(body.project_name);
 
-  const proj = (await cfRequest('GET', `/accounts/${acct}/pages/projects/${projectName}`, token)).result || {};
+  const { proj } = await requireManagedProject(token, acct, projectName);
   const pagesHost = proj.subdomain || `${projectName}.pages.dev`;
   const prodCfg = (proj.deployment_configs && proj.deployment_configs.production) || {};
   const envVars = prodCfg.env_vars || {};
@@ -956,7 +1058,7 @@ async function recoverPagesProject(body) {
   const meta = (kvId ? await kvGetJson(token, acct, kvId, 'meta') : null) || {};
   const recoveredUuid = String(meta.uuid || (envVars.UUID && envVars.UUID.value) || '').trim();
   if (!recoveredUuid) {
-    throw new AppError(`项目 ${projectName} 中未找到 EdgeTunnel 的 UUID 配置，可能不是本工具创建的节点项目。`, 400);
+    throw new AppError(`节点项目 ${projectName} 缺少 UUID 配置，无法恢复订阅。请重新部署该项目。`, 400);
   }
   const recoveredPwd = String(meta.admin_password || '').trim();
   const recoveredWsPath = normalizeWsPath(meta.ws_path || (envVars.WS_PATH && envVars.WS_PATH.value) || '/');
@@ -1025,7 +1127,7 @@ async function checkDomainReadiness(body) {
   const start = Date.now();
   try {
     const r = await fetch(`https://${host}/health`, {
-      headers: { 'User-Agent': 'cf-node-launcher/1.2-web' },
+      headers: { 'User-Agent': 'dearlicy-edgetunnel/1.1' },
       redirect: 'manual',
     });
     httpCode = r.status;
@@ -1063,7 +1165,7 @@ async function fetchCachedProxyIps(regionInput, env) {
   let resp;
   try {
     resp = await fetch(feedUrl, {
-      headers: { 'User-Agent': 'cf-node-launcher/1.2-web' },
+      headers: { 'User-Agent': 'dearlicy-edgetunnel/1.1' },
       cf: { cacheTtl: 180, cacheEverything: true },
     });
   } catch {
@@ -1130,8 +1232,8 @@ async function handleApi(request, url, env) {
       return jsonResp(200, {
         ok: true,
         mode: 'worker',
-        app: 'DearLicy CF Node Launcher',
-        version: '1.0.0',
+        app: 'DearLicy EdgeTunnel',
+        version: '1.1.0',
         default_endpoints: DEFAULT_ENDPOINTS.length,
         upstream_repo: 'https://github.com/0xkaka/cf-node-launcher',
         site: 'https://dearlicy.github.io',
@@ -1145,12 +1247,12 @@ async function handleApi(request, url, env) {
         const target = (url.searchParams.get('target') || 'clash').toLowerCase();
         const prefix = (url.searchParams.get('name') || 'CF节点').slice(0, 32) || 'CF节点';
         if (target === 'clash') {
-          return textResp(200, buildClashYaml(host, userUuid, wsPath, prefix), 'text/yaml; charset=utf-8', 'cf-node-clash.yaml');
+          return textResp(200, buildClashYaml(host, userUuid, wsPath, prefix), 'text/yaml; charset=utf-8', 'edgetunnel-clash.yaml');
         }
         if (target === 'singbox' || target === 'sing-box') {
-          return textResp(200, buildSingboxJson(host, userUuid, wsPath, prefix), 'application/json; charset=utf-8', 'cf-node-singbox.json');
+          return textResp(200, buildSingboxJson(host, userUuid, wsPath, prefix), 'application/json; charset=utf-8', 'edgetunnel-singbox.json');
         }
-        return textResp(200, buildBase64Sub(host, userUuid, wsPath, prefix), 'text/plain; charset=utf-8', 'cf-node-base64.txt');
+        return textResp(200, buildBase64Sub(host, userUuid, wsPath, prefix), 'text/plain; charset=utf-8', 'edgetunnel-base64.txt');
       } catch (err) {
         return jsonResp(err.status || 400, { ok: false, error: err.message });
       }
@@ -1172,6 +1274,9 @@ async function handleApi(request, url, env) {
     if (path === '/api/list-projects') {
       const projects = await listAccountProjects(body.token, body.account_id);
       return jsonResp(200, { ok: true, projects });
+    }
+    if (path === '/api/inspect-project') {
+      return jsonResp(200, await inspectPagesProject(body));
     }
     if (path === '/api/deploy') {
       return jsonResp(200, await deployEdgetunnelPages(body));
@@ -1220,7 +1325,7 @@ async function handleApi(request, url, env) {
     if (path === '/api/screen-proxyips') {
       return jsonResp(400, {
         ok: false,
-        error: '在线版为防端口扫描/SSRF 滥用已关闭任意目标探测，请直接点「一键自动淘家宽」（预验证快照），或在本机运行 cf-node-launcher 检测私有列表。',
+        error: '在线版为防端口扫描/SSRF 滥用已关闭任意目标探测，请直接点「一键自动淘家宽」读取预验证快照；如需检测自定义候选列表，请在本地按文档自行筛选。',
       });
     }
     if (path === '/api/test-nodes') {
@@ -1274,7 +1379,7 @@ export default {
       }
       return jsonResp(404, {
         ok: false,
-        error: '这是 DearLicy 博客的 Cloudflare Pages 节点部署 API；页面位于 https://dearlicy.github.io/lab/cf-node-launcher/',
+        error: '这是 DearLicy 博客的 EdgeTunnel 部署 API；页面位于 https://dearlicy.github.io/lab/edgetunnel/',
       });
     }
     const response = await handleApi(request, url, env);

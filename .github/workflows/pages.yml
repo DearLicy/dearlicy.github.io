@@ -22,12 +22,12 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build && npm run check
-      - name: Verify CF node launcher Worker
+      - name: Verify EdgeTunnel Worker
         run: |
-          node workers/cf-node-launcher/build.mjs
-          node workers/cf-node-launcher/build-pages.mjs
-          git diff --exit-code -- workers/cf-node-launcher/worker.js
-          node --test workers/cf-node-launcher/test/worker.test.mjs
+          node workers/edgetunnel/build.mjs
+          node workers/edgetunnel/build-pages.mjs
+          git diff --exit-code -- workers/edgetunnel/worker.js
+          node --test workers/edgetunnel/test/worker.test.mjs
       - name: Verify desktop and phone viewports in runner Chrome
         run: npm run test:browser
         env:

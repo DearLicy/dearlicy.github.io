@@ -1,8 +1,10 @@
-# CF 节点部署工具
+# EdgeTunnel 节点部署
 
-在线入口：[`/lab/cf-node-launcher/`](https://dearlicy.github.io/lab/cf-node-launcher/)
+在线入口：[`/lab/edgetunnel/`](https://dearlicy.github.io/lab/edgetunnel/)
 
-这是基于上游 [`0xkaka/cf-node-launcher`](https://github.com/0xkaka/cf-node-launcher)（MIT）改造的安知鱼主题内嵌工具页。它把 EdgeTunnel 的 Cloudflare Pages 部署、项目恢复、KV 热更新、订阅导出和自定义域名绑定收进博客中的一个页面，不需要自己的 VPS，也不强制绑定自有域名。页面保留博客导航、背景、页脚、亮暗主题与 PJAX，不再作为独立 HTML 文档打开。
+这是基于上游 [`0xkaka/cf-node-launcher`](https://github.com/0xkaka/cf-node-launcher)（MIT）改造、以 **EdgeTunnel** 为品牌名的安知鱼主题内嵌工具页。它把 EdgeTunnel 的 Cloudflare Pages 部署、项目恢复、KV 热更新、订阅导出和自定义域名绑定收进博客中的一个页面，不需要自己的 VPS，也不强制绑定自有域名。页面保留博客导航、背景、页脚、亮暗主题与 PJAX，不再作为独立 HTML 文档打开。
+
+节点项目默认名为 `dearlicy-edge-kit`，用户可以自定义名称。工具会通过 Pages 环境变量 `EDGETUNNEL_MANAGED` 与 KV `meta.managed_by` 识别项目归属；同名但并非本工具创建的 Pages 项目不会被覆盖、恢复或写入 KV。
 
 页面本体由 GitHub Pages 静态托管；需要访问 Cloudflare API 的请求由独立的无状态 **Cloudflare Pages Advanced Mode 函数（`_worker.js`）** 转发，和上游在线版的实现方式一致，不使用 `workers.dev` 的独立 Worker。Token 只在用户当前页面内存和单次 HTTPS 请求中出现，不写入仓库、KV、数据库、浏览器存储或应用日志。
 
@@ -24,10 +26,10 @@ Cloudflare 官方 API
 
 | 部分 | 位置 | 职责 |
 | --- | --- | --- |
-| 工具页 | `source/lab/cf-node-launcher/index.md` + `source/assets/cf-node-launcher*` | 作为 Hexo 页面渲染在安知鱼主题内，复用博客导航、背景、页脚、亮暗主题与原生 `.page-title`，采用与分类页、项目页一致的无整页背景框布局和 12px 内容卡片，并支持 PJAX；脚本和二维码生成器全部本地提供 |
-| 部署 API | `workers/cf-node-launcher/` | Cloudflare Pages Advanced Mode `_worker.js`；校验来源、转发 Cloudflare API、生成部署与恢复结果；无 KV / D1 / R2 绑定 |
-| EdgeTunnel 模板 | `workers/cf-node-launcher/src/edgetunnel_worker.js` | 部署到用户自己 Pages 项目的 Worker 脚本 |
-| 构建产物 | `workers/cf-node-launcher/worker.js`、`pages-dist/_worker.js` | `build.mjs` 生成 API 源码，`build-pages.mjs` 再生成 Pages 直传目录（`_worker.js` + `index.html` + `robots.txt`） |
+| 工具页 | `source/lab/edgetunnel/index.md` + `source/assets/edgetunnel*` | 作为 Hexo 页面渲染在安知鱼主题内，复用博客导航、背景、页脚、亮暗主题与原生 `.page-title`，采用与分类页、项目页一致的无整页背景框布局、20px 主题卡片与 12px 控件，并支持 PJAX；脚本和二维码生成器全部本地提供 |
+| 部署 API | `workers/edgetunnel/` | Cloudflare Pages Advanced Mode `_worker.js`；校验来源、转发 Cloudflare API、检测项目归属、生成部署与恢复结果；无 KV / D1 / R2 绑定 |
+| EdgeTunnel 模板 | `workers/edgetunnel/src/edgetunnel_worker.js` | 部署到用户自己 Pages 项目的 Worker 脚本 |
+| 构建产物 | `workers/edgetunnel/worker.js`、`pages-dist/_worker.js` | `build.mjs` 生成 API 源码，`build-pages.mjs` 再生成 Pages 直传目录（`_worker.js` + `index.html` + `robots.txt`） |
 
 节点最终运行在**用户自己的 Cloudflare 账户**里。博客只提供页面与 API 转发，不托管用户节点，也不持有用户 Cloudflare 凭据。
 
@@ -37,8 +39,9 @@ Cloudflare 官方 API
 | --- | --- |
 | Token 预填创建链接 | 保留。默认申请 `Account Settings: Read`、`Cloudflare Pages: Edit`、`Workers KV Storage: Edit`；勾选域名选项后追加 `Zone: Read` 和 `DNS: Edit` |
 | Token 验证与账户切换 | 保留。校验 Token 状态、读取账户列表、托管域名与已有 Pages 项目 |
-| 一键部署 EdgeTunnel | 保留。创建或更新 Pages 项目、创建 KV 命名空间、写入环境变量并直传 `_worker.js` |
-| 已有项目恢复 | 保留。从 Pages 环境变量和 KV `meta` 恢复 UUID、路径、后台密码、出口配置与订阅 |
+| 项目命名与归属检测 | 保留并增强。默认项目名 `dearlicy-edge-kit`，支持用户自定义；部署前通过 `POST /api/inspect-project` 检测项目是否存在、是否由本工具创建 |
+| 一键部署 EdgeTunnel | 保留。创建或更新本工具拥有的 Pages 项目、创建 KV 命名空间、写入归属标记和环境变量并直传 `_worker.js`；同名普通 Pages 项目会被拒绝覆盖 |
+| 已有项目恢复 | 保留。仅对本工具项目，从 Pages 环境变量和 KV `meta` 恢复 UUID、路径、后台密码、出口配置与订阅 |
 | 订阅与导出 | 保留。生成通用订阅、Clash YAML、sing-box JSON、Base64、UUID、二维码，以及 Clash / 小火箭 / v2rayNG 深链 |
 | KV 热更新 | 保留。可更新 ProxyIP、SOCKS5 / HTTP 全流量出口、自定义优选入口，以及本地测速后最快的 16 个入口，无需重新部署 Pages |
 | 自定义域名 | 保留。为已托管在 Cloudflare 的域名绑定 Pages 域名并创建 CNAME，再检查 `/health` 连通性 |
@@ -67,12 +70,12 @@ Cloudflare 官方 API
 
 ```bash
 # 从仓库根目录生成并测试 Pages API
-node workers/cf-node-launcher/build.mjs
-node workers/cf-node-launcher/build-pages.mjs
-node --test workers/cf-node-launcher/test/worker.test.mjs
+node workers/edgetunnel/build.mjs
+node workers/edgetunnel/build-pages.mjs
+node --test workers/edgetunnel/test/worker.test.mjs
 
 # 登录并部署
-cd workers/cf-node-launcher
+cd workers/edgetunnel
 npx wrangler login
 npx wrangler pages deploy
 ```
@@ -87,12 +90,12 @@ https://dearlicy-edge-kit.pages.dev
 `tools/finalize.mjs` 会把以下元信息注入所有生成页面的 `<head>`，供主题内工具页在直接访问和 PJAX 进入时定位 Pages API：
 
 ```html
-<meta name="cf-launcher-api" content="https://dearlicy-edge-kit.pages.dev">
+<meta name="edgetunnel-api" content="https://dearlicy-edge-kit.pages.dev">
 ```
 
 修改 Pages 项目名称或绑定自定义域名后，要同步修改 `tools/finalize.mjs` 中的这个地址。Pages API 与评论 Worker 是两个独立部署，地址和凭据互不共用。
 
-Pages 项目的默认环境变量见 `workers/cf-node-launcher/wrangler.toml`：
+Pages 项目的默认环境变量见 `workers/edgetunnel/wrangler.toml`：
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -116,21 +119,21 @@ python3 -m http.server 4000 --directory public
 再启动本地 Pages API，并把本地页面来源加入白名单：
 
 ```bash
-node workers/cf-node-launcher/build-pages.mjs
-cd workers/cf-node-launcher
+node workers/edgetunnel/build-pages.mjs
+cd workers/edgetunnel
 npx wrangler pages dev pages-dist --port 8787 \
   --binding ALLOWED_ORIGINS=https://dearlicy.github.io,http://localhost:4000
 ```
 
-本地 Pages API 默认监听 `http://localhost:8787`。验证本地接口时，可临时把页面中的 `meta[name="cf-launcher-api"]` 指向本地地址，或使用浏览器测试里的请求拦截；不要把临时地址提交到仓库。来源必须与浏览器地址栏的协议、主机和端口完全一致，使用 `file://` 或 `127.0.0.1` 不会匹配 `http://localhost:4000`。
+本地 Pages API 默认监听 `http://localhost:8787`。验证本地接口时，可临时把页面中的 `meta[name="edgetunnel-api"]` 指向本地地址，或使用浏览器测试里的请求拦截；不要把临时地址提交到仓库。来源必须与浏览器地址栏的协议、主机和端口完全一致，使用 `file://` 或 `127.0.0.1` 不会匹配 `http://localhost:4000`。
 
 ## 验证命令
 
 ```bash
 # Pages API 生成与接口契约
-node workers/cf-node-launcher/build.mjs
-node workers/cf-node-launcher/build-pages.mjs
-node --test workers/cf-node-launcher/test/worker.test.mjs
+node workers/edgetunnel/build.mjs
+node workers/edgetunnel/build-pages.mjs
+node --test workers/edgetunnel/test/worker.test.mjs
 
 # 博客构建、静态检查与站内导航测试
 npm run build
@@ -140,14 +143,14 @@ npm run check
 npm run test:browser
 ```
 
-`tools/check.mjs` 会检查工具页入口、主题导航/页脚/文章容器结构、作用域限定的样式与动画名、Token 创建与删除链接、无第三方脚本、无评论/侧栏/打赏残留，以及前端不持久化 Token。`tools/browser-test.mjs` 使用模拟 Cloudflare API 覆盖主题亮暗切换、PJAX 进入与离开、弹窗 `inert` 清理、Token 隐私、部署、KV 热更新、域名绑定、快捷订阅、ProxyIP 筛选、手机布局、正常动画保留和减少动画降级。
+`tools/check.mjs` 会检查工具页入口、主题导航/页脚/文章容器结构、作用域限定的样式与动画名、Token 创建与删除链接、无第三方脚本、无评论/侧栏/打赏残留，以及前端不持久化 Token。`tools/browser-test.mjs` 使用模拟 Cloudflare API 覆盖主题亮暗切换、PJAX 进入与离开、弹窗 `inert` 清理、Token 隐私、项目归属检测与同名拒绝、部署、KV 热更新、域名绑定、快捷订阅、ProxyIP 筛选、手机布局、正常动画保留和减少动画降级。
 
 ## 嵌入与 PJAX 生命周期
 
-- 页面是 `source/lab/cf-node-launcher/index.md`，由 Hexo 按普通页面渲染；`_config.yml` 不再对工具目录使用 `skip_render`。
-- `tools/finalize.mjs` 为工具页添加 `cf-node-launcher-layout` 与 `cf-node-launcher-page` 类，保留主题生成的 `.page-title`，并把本地样式、部署 API 元信息和两个 `defer` 脚本注入所有生成页面的 `<head>`。正文首屏使用 `h2`，因此一页只有一个 `h1`。
+- 页面是 `source/lab/edgetunnel/index.md`，由 Hexo 按普通页面渲染；`_config.yml` 不再对工具目录使用 `skip_render`。
+- `tools/finalize.mjs` 为工具页添加 `edgetunnel-layout` 与 `edgetunnel-page` 类，保留主题生成的 `.page-title`，并把本地样式、部署 API 元信息和两个 `defer` 脚本注入所有生成页面的 `<head>`。正文首屏使用 `h2`，因此一页只有一个 `h1`。
 - 脚本监听 `pjax:send` 与 `pjax:complete`。离开工具页时关闭弹窗、移除 `body.modal-open`、恢复背景 `inert`、清理 Toast 定时器、中止节点探测与 API 请求，并通过 `AbortController` 移除本次挂载的事件监听；重新进入时重新初始化。
-- 工具样式只作用于 `#content-inner.layout #page.cf-node-launcher-page` 与 `#article-container #cf-launcher`（暗色主题同理）；`#page.cf-node-launcher-page` 按分类页、项目页的打开式布局移除背景、边框、阴影、圆角与内边距，内容直接铺在站点背景上，不另建独立视觉壳。动画 keyframes 统一使用 `cf-launcher-` 前缀，避免污染主题其他页面；唯一全局规则是弹窗滚动锁 `body.modal-open`。
+- 工具样式只作用于 `#content-inner.layout #page.edgetunnel-page` 与 `#article-container #edgetunnel`（暗色主题同理）；`#page.edgetunnel-page` 按分类页、项目页的打开式布局移除背景、边框、阴影、圆角与内边距，内容直接铺在站点背景上，不另建独立视觉壳。动画 keyframes 统一使用 `edgetunnel-` 前缀，避免污染主题其他页面；唯一全局规则是弹窗滚动锁 `body.modal-open`。
 
 ## 常见问题
 
@@ -161,7 +164,7 @@ npm run test:browser
 
 **提示同名 Pages 项目已存在？**
 
-可以直接点击第 2 步检测到的已有项目标签恢复订阅，无需重装；也可以换一个项目名。项目名只允许小写字母、数字和连字符，长度 3 到 58 位，且不能以连字符开头或结尾。
+可以点击「检测项目」。如果是本工具之前创建的节点项目，可以直接恢复订阅或继续更新；如果同名项目是普通 Pages 站点，工具会拒绝覆盖、恢复和 KV 写入。此时请换一个项目名。项目名默认是 `dearlicy-edge-kit`，只允许小写字母、数字和连字符，长度 3 到 58 位，且不能以连字符开头或结尾。
 
 **部署 Pages API 时提示项目被拦截怎么办？**
 
@@ -185,6 +188,6 @@ Pages 首次部署、DNS 记录和证书签发需要时间，通常等待 30 秒
 
 ## 维护与许可
 
-- 修改 `workers/cf-node-launcher/src/` 后必须重新运行 `node workers/cf-node-launcher/build.mjs` 和 `node workers/cf-node-launcher/build-pages.mjs`，并提交更新后的 `worker.js`。
-- 上游项目为 MIT License，许可证和改造说明见 `workers/cf-node-launcher/LICENSE.upstream` 与 `workers/cf-node-launcher/THIRD_PARTY_NOTICES.md`。
-- 页面样式规范见 [`docs/appearance.md`](appearance.md)，隐私说明见 [`source/privacy/index.md`](../source/privacy/index.md)，Pages API 接口细节见 [`workers/cf-node-launcher/README.md`](../workers/cf-node-launcher/README.md)。
+- 修改 `workers/edgetunnel/src/` 后必须重新运行 `node workers/edgetunnel/build.mjs` 和 `node workers/edgetunnel/build-pages.mjs`，并提交更新后的 `worker.js`。
+- 上游项目为 MIT License，许可证和改造说明见 `workers/edgetunnel/LICENSE.upstream` 与 `workers/edgetunnel/THIRD_PARTY_NOTICES.md`。
+- 页面样式规范见 [`docs/appearance.md`](appearance.md)，隐私说明见 [`source/privacy/index.md`](../source/privacy/index.md)，Pages API 接口细节见 [`workers/edgetunnel/README.md`](../workers/edgetunnel/README.md)。
