@@ -101,6 +101,7 @@
 .dear-home #home_top {--home-radius:12px}
 .dear-home #home_top #bannerGroup, .dear-home #home_top .topGroup {border-radius:12px}
 .dear-home .topGroup .todayCard-cover {object-fit:cover}
+.dear-home #home-project-deck .todayCard-cover{object-position:68% center}
 .dear-home .topGroup .todayCard::after {box-shadow:#000 0 -109px 133px -9px inset}
 .dear-home .home-actions .native-more {
  display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;

@@ -20,6 +20,12 @@ try{
   await page.goto(origin+'/');
   await page.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
   assert.equal(await page.locator('#home-project-deck .swiper-slide:not(.swiper-slide-duplicate)').count(),2);
+  const posters='#home-project-deck .swiper-slide:not(.swiper-slide-duplicate) img';
+  assert.deepEqual(await page.locator(posters).evaluateAll(els=>els.map(img=>[img.closest('a').getAttribute('href'), img.getAttribute('src')])),[
+   ['/projects/dramora/','/art/project-posters/dramora.webp'],
+   ['/projects/jmora/','/art/project-posters/jmora.webp'],
+  ]);
+  await page.waitForFunction(sel=>[...document.querySelectorAll(sel)].every(img=>img.complete && img.naturalWidth===1440),posters);
   const loadingLayers=await page.evaluate(()=>{
    const el=document.querySelector('#loading-box'), root=document.documentElement;
    const old=root.getAttribute('data-theme');
