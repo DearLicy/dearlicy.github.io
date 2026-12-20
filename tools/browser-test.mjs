@@ -93,7 +93,7 @@ try{
   assert.equal(palette.dark.bg,'rgb(14, 16, 20)');
   assert.equal(palette.dark.card,'rgb(23, 26, 32)');
   assert.equal(palette.dark.border,'rgb(48, 52, 62)');
-  for(const mode of ['light','dark']){assert(palette[mode].repeat.split(',').every(v=>v.trim()==='repeat'));assert.equal((palette[mode].line.match(/linear-gradient/g)||[]).length,2);}
+  for(const mode of ['light','dark']){assert.deepEqual(palette[mode].repeat.split(',').map(v=>v.trim()),['repeat','repeat','no-repeat','no-repeat']);assert.equal((palette[mode].line.match(/linear-gradient/g)||[]).length,2);assert.equal((palette[mode].line.match(/radial-gradient/g)||[]).length,2);}
 
 
   assert.equal(await page.locator('.site-home-empty').count(),empty?1:0);
