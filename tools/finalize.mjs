@@ -2,12 +2,16 @@
 import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
 import {createHash} from 'node:crypto';
 import {emptyState} from './empty-state.mjs';
+import {renderArticleSupport} from './site-support.mjs';
+import {renderSiteNavigation} from './site-navigation.mjs';
 import {loadFriendPosts} from './friend-feeds.mjs';
 import {renderAbout,renderCircle} from './personal-pages.mjs';
 import {renderFriendLinks} from './friend-links-style.mjs';
 import {refreshGithubProfile} from './refresh-github-profile.mjs';
 import {configureComments,configureCommentSearch} from './comment-provider.mjs';
 const out='public',dest=(p)=>path.join(out,p),copy=(src,p)=>{fs.mkdirSync(path.dirname(dest(p)),{recursive:true});fs.copyFileSync(src,dest(p));};
+// The theme also ships a legacy favicon.ico; serve our brand at both compatibility URLs.
+copy('source/favicon.ico','favicon.ico');copy('source/favicon.ico','img/favicon.ico');
 const list=['pjax/pjax.min.js','vanilla-lazyload/dist/lazyload.iife.min.js','medium-zoom/dist/medium-zoom.min.js','node-snackbar/dist/snackbar.min.css','node-snackbar/dist/snackbar.min.js','flickr-justified-gallery/dist/fjGallery.min.js','flickr-justified-gallery/dist/fjGallery.css','anzhiyu-theme-static/waterfall/waterfall.js','anzhiyu-theme-static/accesskey/accesskey.js','anzhiyu-theme-static/gsap/gsap.min.js','anzhiyu-theme-static/countup/countup.js','mermaid/dist/mermaid.min.js','katex/dist/katex.min.css','katex/dist/contrib/copy-tex.min.js'];
 for(const file of list){copy('node_modules/'+file,'pluginsSrc/'+file);}
 const icon='anzhiyu-theme-static/icon';for(const file of fs.readdirSync('node_modules/'+icon)){if(fs.statSync('node_modules/'+icon+'/'+file).isFile())copy('node_modules/'+icon+'/'+file,'pluginsSrc/'+icon+'/'+file);}
@@ -53,13 +57,15 @@ const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
 const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
 const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
 const friendPosts=await loadFriendPosts();
-const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js'].map(name=>{
+const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css'].map(name=>{
  const version=createHash('sha256').update(fs.readFileSync(dest('assets/'+name))).digest('hex').slice(0,12);
  return [name,'/assets/'+name+'?v='+version];
 }));
 const recentCard=sample?load(fs.readFileSync(sample,'utf8'))('.card-recent-post').first().toString():'';
 for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.html'))){let html=fs.readFileSync(dest(file),'utf8');const $=load(html,{decodeEntities:false});
   $('meta[name=viewport]').attr('content','width=device-width, initial-scale=1');
+  $('head link[rel="icon"],head link[rel="shortcut icon"],head link[rel="apple-touch-icon"]').remove();
+  $('head').append('<link rel="icon" type="image/png" sizes="32x32" href="/art/brand/icon-32.png"><link rel="icon" type="image/svg+xml" href="/art/brand/dearlicy.svg"><link rel="apple-touch-icon" sizes="180x180" href="/art/brand/apple-touch-icon.png">');
   $('script[src="https://cdn.cbd.int/qrcodejs@1.0.0/qrcode.min.js"]').attr('src','/vendor/qrcode.js');
   $('link[rel=preconnect]').filter((_,el)=>!$(el).attr('href')||/^\/\//.test($(el).attr('href'))).remove();
   // Console renders upstream payment QR entries independently of reward.enable; never show demo accounts.
@@ -74,9 +80,11 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   // GitHub bio is plain text, not trusted HTML. Keep one description instead of a second site slogan.
   const profileCard=$('.card-info');
   // Keep this in the head even when PJAX starts on a page without an author card.
-  $('head').append('<link rel="stylesheet" href="/assets/profile-card.css"><link rel="stylesheet" href="/assets/empty-state.css"><link rel="stylesheet" href="/assets/about-profile.css"><link rel="stylesheet" href="/assets/friend-circle.css"><script defer src="/assets/friend-circle.js"></script>'); 
+  $('head').append('<link rel="stylesheet" href="/assets/profile-card.css"><link rel="stylesheet" href="/assets/empty-state.css"><link rel="stylesheet" href="/assets/friend-circle.css"><script defer src="/assets/friend-circle.js"></script>'); 
   $('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets['friend-links-native.css']}), $('<script>').attr({defer:'',src:friendAssets['friend-links-native.js']}));
-  if(file==='about/index.html')renderAbout($,{...profile,name:profileName,bio:profileBio});
+  for(const name of ['about-profile.css','site-support.css'])$('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets[name]}));
+  if(file==='about/index.html')renderAbout($,{...profile,name:profileName,bio:profileBio,hasBlogGuide:fs.existsSync(dest('posts/building-this-blog/index.html'))});
+  renderArticleSupport($,file);
   if(file==='fcircle/index.html')renderCircle($,friendPosts);
   // Leave article and home sidebars native. Also covers synthesized taxonomy pages and future standalone pages.
   if($('#content-inner').length&&!$('#recent-posts,#post').length){
@@ -123,6 +131,7 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
     if(!fs.existsSync(dest(local.replace(/^\//,'')+'index.html')))link.closest('.categoryBar-list-item,.categoryItem').remove(),link.remove();
   });
   configureComments($,file);
+  renderSiteNavigation($,file,{name:profileName});
   fs.writeFileSync(dest(file),$.html());
 }
 configureCommentSearch(dest('search.xml'));

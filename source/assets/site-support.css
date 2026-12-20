@@ -1,0 +1,21 @@
+.site-support {
+ box-sizing:border-box;scroll-margin-top:86px;min-width:0;
+ margin:20px 0;padding:clamp(16px,3vw,28px);border-radius:20px;
+ background:color-mix(in srgb,var(--anzhiyu-card-bg) 91%,var(--anzhiyu-theme));border:1px solid var(--anzhiyu-card-border)
+}
+.site-support-copy{display:flex;align-items:flex-start;gap:14px}
+.site-support-emblem{display:inline-grid;place-items:center;background:var(--anzhiyu-theme);color:white;border-radius:14px;width:42px;height:42px;flex:none;margin-top:2px}
+.site-support :is(h2,p),#article-container .site-support :is(h2,p){margin:0;padding:0}
+.site-support h2,#article-container .site-support h2{font-size:clamp(20px,3vw,27px);line-height:1.26;margin:3px 0 6px}
+#article-container .site-support h2::before{display:none}
+.site-support-copy p,.site-support-note{color:var(--anzhiyu-secondtext)}
+.site-support-kicker{font-size:.76rem;font-weight:700;letter-spacing:.12em}
+.site-support-options{margin-top:12px}
+.site-support-options summary{display:inline-flex;align-items:center;gap:6px;list-style:none;cursor:pointer;color:var(--anzhiyu-lighttext);font-weight:650;padding:4px 12px;border-radius:12px;background:var(--anzhiyu-secondbg)}
+.site-support-options summary::-webkit-details-marker{display:none}
+.site-support-options summary:focus-visible{outline:2px solid var(--anzhiyu-theme);outline-offset:2px}
+.site-support-qrs{display:grid;grid-template-columns:repeat(2,minmax(0,195px));gap:14px;justify-content:start;margin:14px 0 10px}
+.site-support-qrs figure,#article-container .site-support-qrs figure{display:grid;justify-items:center;min-width:0;margin:0;padding:8px;background:var(--anzhiyu-card-bg);border:1px solid var(--anzhiyu-card-border);border-radius:14px}
+.site-support-qrs img,#article-container .site-support-qrs img{width:100%;height:auto;aspect-ratio:1;max-width:180px;margin:0;object-fit:contain;border-radius:6px;background:#fff}
+.site-support-note{font-size:.86rem;line-height:1.5}
+@media(max-width:400px){.site-support-qrs{gap:8px}.site-support-qrs figure,#article-container .site-support-qrs figure{padding:5px}}

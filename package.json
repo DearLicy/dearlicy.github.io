@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "hexo clean && hexo generate && node tools/finalize.mjs && node tools/finish-search.mjs && node tools/home-layout.mjs",
+    "build": "hexo clean && hexo generate && node tools/finalize.mjs && node tools/finish-search.mjs && node tools/home-layout.mjs && node tools/reading-formats.mjs",
     "preview": "hexo server",
-    "check": "node tools/check.mjs",
+    "check": "node tools/check.mjs && node tools/check-reading-formats.mjs && node tools/test-site-navigation.mjs",
     "test:browser": "node tools/browser-test.mjs"
   },
   "hexo": {

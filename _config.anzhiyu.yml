@@ -56,7 +56,7 @@
     "img": "/art/avatar.jpg",
     "effect": false
   },
-  "favicon": "/art/mark.svg",
+  "favicon": "/art/brand/dearlicy.svg",
   "article_double_row": true,
   "local_search": {
     "enable": true,

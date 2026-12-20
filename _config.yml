@@ -17,8 +17,8 @@
   "syntax_highlighter": "highlight.js",
   "theme_config": {},
   "feed": {
-    "type": "atom",
-    "path": "atom.xml",
+    "type": ["atom", "rss2"],
+    "path": ["atom.xml", "rss.xml"],
     "limit": 30,
     "content": true
   },

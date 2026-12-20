@@ -100,6 +100,19 @@ try{
   assert(await page.getByRole('heading',{name:'GitHub 足迹'}).isVisible());
   assert.equal(await page.locator('.about-hero img').getAttribute('src'),'/art/avatar.jpg');
   assert((await page.locator('#about-profile-name').innerText()).trim());
+  const thanks=page.locator('#support-about details');
+  assert.equal(await thanks.getAttribute('open'),null);
+  await thanks.getByText('查看收款码',{exact:true}).click();
+  assert.equal(await thanks.locator('img').count(),2);
+  assert(await thanks.getByText('支付宝',{exact:true}).isVisible());
+  for(const pic of await thanks.locator('img').all()){
+   await pic.scrollIntoViewIfNeeded();
+   await pic.evaluate(el=>el.decode());
+   assert(await pic.evaluate(el=>el.naturalWidth>=408));
+  }
+  await thanks.getByText('查看收款码',{exact:true}).click();
+  assert.equal(await thanks.getAttribute('open'),null);
+
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
   assert.equal(overflow,false,name+' About has no horizontal overflow');
   await page.goto(origin+'/tags/');if(empty)assert((await page.locator('.site-collection-empty').innerText()).includes('暂无标签'));

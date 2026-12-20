@@ -1,3 +1,4 @@
+import {supportPanel} from './site-support.mjs';
 import {emptyState} from './empty-state.mjs';
 const arrow='<i class="anzhiyufont anzhiyu-icon-arrow-circle-right" aria-hidden="true"></i>';
 export function renderAbout($,profile){
@@ -5,17 +6,25 @@ export function renderAbout($,profile){
  $('#page > h1').first().remove();
  page.html(`<section class="site-about" aria-labelledby="about-profile-name">
   <header class="about-hero">
-   <img src="/art/avatar.jpg" width="160" height="160" alt="">
-   <div><p class="about-kicker">关于我</p><h1 id="about-profile-name"></h1>
-   <a class="about-handle" href="https://github.com/DearLicy">@DearLicy ↗</a><p class="about-bio"></p></div>
+   <div class="about-hero-copy">
+    <p class="about-kicker">你好，很高兴认识你</p><h1 id="about-profile-name"></h1>
+    <a class="about-handle" href="https://github.com/DearLicy">@DearLicy</a><p class="about-bio"></p>
+    <nav class="about-hero-actions" aria-label="关于页快捷入口"><a href="/projects/">看看我的项目</a><a href="#support-about">给博客充电</a></nav>
+   </div>
+   <div class="about-portrait"><img class="no-lightbox" src="/art/avatar.jpg" width="192" height="192" alt=""><span>DEARLICY · BLOG</span></div>
   </header>
   <div class="about-grid">
-   <section class="about-card"><h2>我的开源手记</h2>
-   <p>这里记录在做的项目、解决过的技术问题，以及用 AI 做过的尝试。</p>
-   <div class="about-projects"><a href="/projects/">看项目</a><a href="/archives/">读文章</a><a href="/essay/">逛逛站点短记</a></div></section>
-   <section class="about-card"><h2>GitHub 足迹</h2><dl class="about-stats"></dl>
+   <section class="about-card about-intro"><p class="about-card-label">关于本站</p><h2>把过程写下来</h2>
+   <p>这里放做过的项目、踩过的坑和试过的 AI 工具。比起只分享截图，我更想留下能复现的步骤。</p>
+   <div class="about-projects"><a href="/archives/">读文章</a><a href="/essay/">看站点短记</a><a href="/link/">逛友人帐</a></div></section>
+   <section class="about-card about-stats-card"><p class="about-card-label">公开资料</p><h2>GitHub 足迹</h2><dl class="about-stats"></dl>
    <p><a href="https://github.com/DearLicy">查看 GitHub 主页 ↗</a></p></section>
+   <section class="about-card about-project-card"><p class="about-card-label">项目现场</p><h2>最近在做</h2>
+    <div class="about-work"><a href="/projects/dramora/"><img src="/art/dramora-app.png" width="40" height="40" alt=""><span>果幕 · Dramora</span></a><a href="/projects/jmora/"><img src="/art/jmora-app.png" width="40" height="40" alt=""><span>JMora</span></a></div>
+   </section>
+   <section class="about-card about-stack"><p class="about-card-label">建站工具</p><h2>博客怎么搭的</h2><div class="about-projects"><span>Hexo</span><span>安知鱼</span><span>GitHub Pages</span></div><p><a href="${profile.hasBlogGuide ? '/posts/building-this-blog/' : '/archives/'}">${profile.hasBlogGuide ? '阅读建站教程' : '浏览文章'} ↗</a></p></section>
   </div>
+  ${supportPanel('support-about','给博客充电','喜欢这份开源手记的话，欢迎请我喝杯咖啡。谢谢你读到这里。')}
  </section>`);
  page.find('#about-profile-name').text(profile.name);
  if(profile.bio)page.find('.about-bio').text(profile.bio);else page.find('.about-bio').remove();

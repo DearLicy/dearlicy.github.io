@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>DearLicy · 李初一</title>
+  <rect width="64" height="64" rx="15" fill="#3649cc"/>
+  <path fill="#152777" opacity=".27" d="M0 43c23 1 42-11 64-35v41c0 8.3-6.7 15-15 15H15C6.7 64 0 57.3 0 49z"/>
+  <path fill="#fff" fill-rule="evenodd" d="M16 15h12c13 0 21 6.4 21 16.1C49 41.8 41 49 28 49H16zm8 7v20h4c8 0 13-4 13-10.9C41 25 36 22 28 22z"/>
+  <path fill="#fff" d="M49 10l1.8 4.2L55 16l-4.2 1.8L49 22l-1.8-4.2L43 16l4.2-1.8z"/>
+  <path stroke="#8cebd6" stroke-width="3" stroke-linecap="round" d="M17.5 54h18"/>
+</svg>
