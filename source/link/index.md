@@ -1,4 +1,5 @@
 ---
+aside: false
 comments: false
 title: "友人帐"
 type: "link"

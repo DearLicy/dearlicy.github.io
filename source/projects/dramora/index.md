@@ -1,4 +1,5 @@
 ---
+aside: false
 comments: false
 title: "果幕 · Dramora"
 ---

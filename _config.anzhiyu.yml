@@ -124,6 +124,7 @@
     "enable": false
   },
   "aside": {
+    "display": { "archive": false, "tag": false, "category": false },
     "mobile": false,
     "card_weixin": {
       "enable": false
@@ -460,7 +461,7 @@
   },
   "linkPageTop": {
     "enable": true,
-    "title": "本站使用的工具与主题"
+    "title": "与有趣的博主一起进步"
   },
   "author_status": {
     "enable": true,

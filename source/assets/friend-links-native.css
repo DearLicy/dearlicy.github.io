@@ -1,0 +1,24 @@
+/* Keep upstream selectors and dimensions; bridge only locally supplied actions and data. */
+#content-inner #page.site-friend-links {min-width:0;border:0;box-shadow:none!important;padding:0!important;background:transparent!important}
+#page.site-friend-links > .page-title {position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+#flink-banners .dear-friend-wall {display:flex;flex-direction:column;overflow:visible;gap:16px;margin:40px -24px 0;min-width:0}
+#flink-banners .dear-friend-row {display:flex;flex:none;width:max-content;animation:dear-friends-roll 85s linear infinite;will-change:transform}
+#flink-banners .dear-friend-row:nth-child(2){animation-direction:reverse;animation-delay:-12s}
+#flink-banners .dear-friend-row > span {display:flex;flex:none;gap:16px;padding-right:16px}
+#flink-banners .dear-friend-orb {width:120px;height:120px;flex:none;overflow:hidden;border-radius:50%;display:grid;place-items:center;background:var(--anzhiyu-secondbg);border:1px solid var(--anzhiyu-card-border);box-shadow:var(--anzhiyu-shadow-border)}
+#article-container #flink-banners .dear-friend-orb img {display:block;width:100%;height:100%;margin:0;object-fit:cover;border-radius:50%}
+#flink-banners:is(:hover,:focus-within) .dear-friend-row {animation-play-state:paused}
+@keyframes dear-friends-roll {to {transform:translateX(-50%)}}
+#article-container .dear-friend-fishing #random-post {line-height:2}
+#article-container .dear-friend-fishing #random-post p {margin:0;color:var(--anzhiyu-secondtext)}
+#friend-list {scroll-margin-top:80px}
+#random-post [hidden] {display:none}
+@media(max-width:768px){
+  #flink-banners .dear-friend-wall{margin-top:22px;gap:10px}
+  #flink-banners .dear-friend-orb{width:72px;height:72px}
+  #flink-banners .dear-friend-row > span {gap:10px;padding-right:10px}
+}
+@media(prefers-reduced-motion:reduce){#flink-banners .dear-friend-row{animation:none!important}}
+#article-container #flink-banners a.dear-friend-orb {border:1px solid var(--anzhiyu-card-border)!important;text-decoration:none}
+#article-container #flink-banners a.dear-friend-orb:hover {border-color:var(--anzhiyu-theme)!important}
+#article-container .dear-friend-fishing #random-post a {text-decoration:none;margin-inline-start:4px}

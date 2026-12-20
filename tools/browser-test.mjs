@@ -68,6 +68,15 @@ try{
   await result.waitFor({timeout:12000});await result.click();await page.waitForURL(new RegExp('/projects/dramora/(?:index\\.html)?$'));
   assert(await page.getByRole('link',{name:'正式发布记录'}).isVisible());
   await page.goto(origin+'/link/');assert(await page.getByRole('link',{name:'申请友情链接 →'}).isVisible());
+  assert.equal(await page.locator('#aside-content').count(),0);
+  assert(await page.locator('#content-inner').evaluate(e=>e.classList.contains('hide-aside')));
+  assert.equal(await page.locator('#flink-banners .dear-friend-row').count(),2);
+  assert.equal(await page.locator('#friend-list .telescopic-site-card-group .site-card').count(),3);
+  assert(await page.getByRole('heading',{name:'🎣 钓鱼'}).isVisible());
+  if(name==='desktop')assert(await page.getByRole('link',{name:'申请友链',exact:false}).filter({hasText:'申请友链'}).first().isVisible());
+  await page.getByRole('link',{name:'全部友链',exact:true}).click();
+  assert(await page.locator('#friend-list').isVisible());
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.goto(origin+'/fcircle/');assert(await page.getByRole('heading',{name:'最新文章订阅',exact:true}).isVisible());
   assert(await page.locator('#friend-circle-latest').isVisible());
   assert(await page.getByRole('heading',{name:'🎣 钓鱼'}).isVisible());

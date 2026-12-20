@@ -3,6 +3,7 @@ import fs from 'node:fs';import path from 'node:path';import {load} from 'cheeri
 import {emptyState} from './empty-state.mjs';
 import {loadFriendPosts} from './friend-feeds.mjs';
 import {renderAbout,renderCircle} from './personal-pages.mjs';
+import {renderFriendLinks} from './friend-links-style.mjs';
 import {refreshGithubProfile} from './refresh-github-profile.mjs';
 import {configureComments,configureCommentSearch} from './comment-provider.mjs';
 const out='public',dest=(p)=>path.join(out,p),copy=(src,p)=>{fs.mkdirSync(path.dirname(dest(p)),{recursive:true});fs.copyFileSync(src,dest(p));};
@@ -68,9 +69,15 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   // GitHub bio is plain text, not trusted HTML. Keep one description instead of a second site slogan.
   const profileCard=$('.card-info');
   // Keep this in the head even when PJAX starts on a page without an author card.
-  $('head').append('<link rel="stylesheet" href="/assets/profile-card.css"><link rel="stylesheet" href="/assets/empty-state.css"><link rel="stylesheet" href="/assets/about-profile.css"><link rel="stylesheet" href="/assets/friend-circle.css"><script defer src="/assets/friend-circle.js"></script>');
+  $('head').append('<link rel="stylesheet" href="/assets/profile-card.css"><link rel="stylesheet" href="/assets/empty-state.css"><link rel="stylesheet" href="/assets/about-profile.css"><link rel="stylesheet" href="/assets/friend-circle.css"><script defer src="/assets/friend-circle.js"></script><link rel="stylesheet" href="/assets/friend-links-native.css"><script defer src="/assets/friend-links-native.js"></script>');
   if(file==='about/index.html')renderAbout($,{...profile,name:profileName,bio:profileBio});
   if(file==='fcircle/index.html')renderCircle($,friendPosts);
+  // Leave article and home sidebars native. Also covers synthesized taxonomy pages and future standalone pages.
+  if($('#content-inner').length&&!$('#recent-posts,#post').length){
+    $('#content-inner').addClass('hide-aside');
+    $('#aside-content,#hide-aside-btn').remove();
+  }
+  if(file==='link/index.html')renderFriendLinks($,friendPosts);
   profileCard.find('.author-info__description').remove();
   profileCard.find('.author-info__name').text(profileName);
   profileCard.find('.author-info__desc').text(profileBio);
