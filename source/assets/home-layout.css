@@ -90,9 +90,23 @@
  .dear-home #random-banner::before{background:linear-gradient(100deg,var(--anzhiyu-card-bg) 31%,transparent 70%)}
 }
 
-.site-home-empty {margin-block:15px;padding:22px;border:1px solid var(--anzhiyu-card-border);border-radius:20px;background:var(--anzhiyu-card-bg);color:var(--anzhiyu-fontcolor)}
-.site-home-empty h2 {margin:0 0 5px;font-size:1.2rem}
-.site-home-empty p {margin:0 0 8px;color:var(--anzhiyu-secondtext)}
+/* A post-free homepage has one panel, not an article tile or an empty pager. */
+.dear-home #content-inner:has(.site-home-empty) {align-items:flex-start}
+.dear-home .site-home-empty {
+ box-sizing:border-box;display:flex;flex:0 0 100%;width:100%;min-width:0;grid-column:1/-1;
+ align-items:center;justify-content:space-between;flex-wrap:wrap;gap:15px 20px;margin:0;
+ padding:clamp(18px,2.4vw,28px);border:1px solid var(--anzhiyu-card-border);border-radius:20px;
+ background:var(--anzhiyu-card-bg);color:var(--anzhiyu-fontcolor)
+}
+.dear-home .site-home-empty-copy{flex:1 1 15rem;min-width:0}
+.dear-home .site-home-empty h2{margin:0 0 5px;font-size:1.2rem;line-height:1.35}
+.dear-home .site-home-empty p{margin:0;color:var(--anzhiyu-secondtext);line-height:1.5}
+.dear-home .site-home-empty-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dear-home .site-home-empty-actions a{border-radius:20px;background:var(--anzhiyu-secondbg);padding:5px 12px;color:var(--anzhiyu-fontcolor);white-space:nowrap}
+.dear-home .site-home-empty-actions a:is(:hover,:focus-visible){background:var(--anzhiyu-main);color:var(--anzhiyu-white)}
+@media(min-width:1201px){
+ .dear-home #content-inner{width:calc(100% - 3rem);max-width:calc(1400px - 3rem)}
+}
 
 /* Based on the computed style and served stylesheet at https://hexo.anheyu.com/.
    Desktop banner dimensions match the native AnZhiYu panels. On smaller screens

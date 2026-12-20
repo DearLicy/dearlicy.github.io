@@ -62,6 +62,8 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   if(file==='index.html'&&recentCard)$('#aside-content .card-announcement').after(recentCard);
   // GitHub bio is plain text, not trusted HTML. Keep one description instead of a second site slogan.
   const profileCard=$('.card-info');
+  // Keep this in the head even when PJAX starts on a page without an author card.
+  $('head').append('<link rel="stylesheet" href="/assets/profile-card.css">');
   profileCard.find('.author-info__description').remove();
   profileCard.find('.author-info__name').text(profileName);
   profileCard.find('.author-info__desc').text(profileBio);

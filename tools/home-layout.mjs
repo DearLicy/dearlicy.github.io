@@ -14,7 +14,10 @@ hero.find('#random-hover').attr({'aria-label':'随便逛逛：阅读随机文章
 hero.find('#skills-tags-group-all').attr('aria-hidden','true');
 if(!hasArticles){
  hero.find('#random-hover').attr({'aria-label':'浏览朋友圈',href:'/fcircle/','data-friend-circle':'true'}).find('.bannerText').text('浏览朋友圈');
- $('#recent-posts').prepend('<div class="site-home-empty"><h2>暂无文章</h2><p>可以先看看项目或逛逛朋友圈。</p><a href="/projects/">查看项目</a> · <a href="/fcircle/">逛朋友圈</a></div>');
+ const feed=$('#recent-posts');
+ // Hexo still emits the default category bar and pager with zero posts.
+ feed.find('#categoryBar,#pagination').remove();
+ feed.prepend('<section class="site-home-empty" aria-labelledby="site-home-empty-title"><div class="site-home-empty-copy"><h2 id="site-home-empty-title">暂无文章</h2><p>可以先看看项目，或者逛逛朋友圈。</p></div><div class="site-home-empty-actions"><a href="/projects/">查看项目</a><a href="/fcircle/">逛朋友圈</a></div></section>');
 }
 
 const rail=$('<div id="topPostGroup" role="region" aria-label="推荐文章" tabindex="-1"></div>');

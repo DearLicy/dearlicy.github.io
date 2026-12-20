@@ -21,6 +21,28 @@ try{
   await page.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
   assert.equal(await page.locator('#home-project-deck .swiper-slide:not(.swiper-slide-duplicate)').count(),2);
   assert.equal(await page.locator('.site-home-empty').count(),empty?1:0);
+  if(empty){
+   assert.equal(await page.locator('#recent-posts #categoryBar,#recent-posts #pagination').count(),0);
+   const panel=await page.locator('#recent-posts').evaluate(e=>{
+     const parent=e.getBoundingClientRect(),card=e.querySelector('.site-home-empty').getBoundingClientRect();
+     return {left:card.left-parent.left,width:parent.width-card.width};
+   });
+   assert(Math.abs(panel.left)<2&&Math.abs(panel.width)<2,name+' empty panel spans the complete post column');
+  }
+  if(name==='desktop'){
+   const checkSocial=()=>page.locator('#aside-content .card-info-social-icons').evaluate(e=>{
+     const profile=e.closest('.card-info').getBoundingClientRect();
+     const copy=e.parentElement.querySelector('.author-info__bottom-group-left').getBoundingClientRect();
+     const buttons=[...e.querySelectorAll('a')].map(x=>x.getBoundingClientRect());
+     return buttons.length===2&&Math.abs(buttons[0].top-buttons[1].top)<2&&buttons[0].right<=buttons[1].left&&copy.right<=buttons[0].left+1&&buttons[1].right<=profile.right;
+   });
+   assert(await checkSocial(),'GitHub and RSS are in one non-overlapping row');
+   const previous=await page.locator('html').getAttribute('data-theme');
+   await page.evaluate(()=>document.documentElement.setAttribute('data-theme','dark'));
+   assert(await checkSocial(),'GitHub and RSS remain aligned in dark mode');
+   await page.evaluate(t=>t?document.documentElement.setAttribute('data-theme',t):document.documentElement.removeAttribute('data-theme'),previous);
+  }
+
   if(name==='desktop'){
    const shape=await page.locator('#home_top').evaluate(e=>{
     const rect=q=>{const x=e.querySelector(q);return [x.getBoundingClientRect().width,x.getBoundingClientRect().height,getComputedStyle(x).borderRadius]};

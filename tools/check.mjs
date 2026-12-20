@@ -1,9 +1,9 @@
 import {mode,origin,stock,worker,themes,previewKey,legacyNoticeInSearch} from './comment-provider.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
-const root='public',site='https://dearlicy.github.io';const routes=['','about/','privacy/','comments/','projects/','projects/dramora/','projects/jmora/','tags/','archives/','categories/','link/','fcircle/','essay/','404.html','atom.xml','sitemap.xml','search.xml','assets/comment-shell.css','assets/friend-circle.css','art/akucb.png','art/dramora-app.png','art/jmora-app.png','assets/giscus-anzhiyu-light.css','assets/giscus-anzhiyu-dark.css','robots.txt','.nojekyll'];
+const root='public',site='https://dearlicy.github.io';const routes=['','about/','privacy/','comments/','projects/','projects/dramora/','projects/jmora/','tags/','archives/','categories/','link/','fcircle/','essay/','404.html','atom.xml','sitemap.xml','search.xml','assets/comment-shell.css','assets/profile-card.css','assets/friend-circle.css','art/akucb.png','art/dramora-app.png','art/jmora-app.png','assets/giscus-anzhiyu-light.css','assets/giscus-anzhiyu-dark.css','robots.txt','.nojekyll'];
 function exists(str){return fs.existsSync(path.join(root,str))||fs.existsSync(path.join(root,str,'index.html'))}for(const route of routes)assert(exists(route),route);
 const pages=fs.readdirSync(root,{recursive:true}).filter(x=>x.endsWith('.html'));const broken=new Set();for(const file of pages){const html=fs.readFileSync(path.join(root,file),'utf8'),$=load(html);
-assert($('meta[name=viewport]').length===1,file);assert(!/qrcode-weichat|qrcode-alipay|cdn\.cbd\.int\/qrcodejs|安知鱼图床/.test(html),file+' contains demo payment or external script');assert($('html').attr('lang'),file); const shouldComment=file.startsWith('posts/') || file==='comments/index.html';assert.equal($('#giscus-wrap').length,shouldComment?1:0,file+' comment scope');if(shouldComment)for(const setting of ['R_kgDOWaD1jg','DIC_kwDOWaD1js4DN4bM','pathname','Announcements',themes.light,themes.dark,'giscus-links'])assert(html.includes(setting),file+' missing '+setting);
+assert($('meta[name=viewport]').length===1,file);assert.equal($('head link[href="/assets/profile-card.css"]').length,1,file+' keeps profile styling available across PJAX');assert(!/qrcode-weichat|qrcode-alipay|cdn\.cbd\.int\/qrcodejs|安知鱼图床/.test(html),file+' contains demo payment or external script');assert($('html').attr('lang'),file); const shouldComment=file.startsWith('posts/') || file==='comments/index.html';assert.equal($('#giscus-wrap').length,shouldComment?1:0,file+' comment scope');if(shouldComment)for(const setting of ['R_kgDOWaD1jg','DIC_kwDOWaD1js4DN4bM','pathname','Announcements',themes.light,themes.dark,'giscus-links'])assert(html.includes(setting),file+' missing '+setting);
 if(shouldComment){
  const bootstrap=$('script:not([src])').filter((_,s)=>$(s).text().includes('changeGiscusTheme'));
  assert.equal(bootstrap.length,1,file+' duplicate or missing comments bootstrap');
@@ -54,6 +54,8 @@ assert.equal(feed.includes('<entry>'),postFiles.length>0,'feed matches published
 if(!postFiles.length){
  const home=load(fs.readFileSync(root+'/index.html','utf8'));
  assert(home('.site-home-empty').text().includes('暂无文章'));
+ assert.equal(home('#recent-posts #categoryBar,#recent-posts #pagination').length,0,'blank homepage has no taxonomy controls or pager');
+ assert.equal(home('.site-home-empty-actions a').length,2,'useful empty state destinations');
  const tags=load(fs.readFileSync(root+'/tags/index.html','utf8'));
  assert(tags('.site-collection-empty').text().includes('暂无标签'));
  assert(!fs.readFileSync(root+'/search.xml','utf8').includes('<url>/posts/'));
