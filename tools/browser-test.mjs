@@ -19,6 +19,19 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin+'/');
   await page.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
+  const cast=page.locator('#random-banner .home-grok-cast');
+  assert.equal(await cast.getAttribute('aria-hidden'),'true');
+  assert.equal(await page.locator('#skills-tags-group-all').count(),0);
+  const expressions=await cast.locator('.home-grok-bot').evaluateAll(nodes=>nodes.map(svg=>({
+   name:svg.dataset.expression,shape:svg.querySelector('mask>path').getAttribute('d'),
+   color:svg.querySelector('stop').getAttribute('stop-color'),motion:getComputedStyle(svg.querySelector('.home-grok-body')).animationName,
+  })));
+  assert.equal(expressions.length,6);
+  for(const k of ['name','shape','color','motion'])assert.equal(new Set(expressions.map(x=>x[k])).size,6,k+' must be distinct');
+  await cast.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector('.home-grok-cast')?.classList.contains('is-moving'));
+  await page.evaluate(()=>window.scrollTo(0,0));
+
   assert.equal(await page.locator('#home-project-deck .swiper-slide:not(.swiper-slide-duplicate)').count(),2);
   const posters='#home-project-deck .swiper-slide:not(.swiper-slide-duplicate) img';
   assert.deepEqual(await page.locator(posters).evaluateAll(els=>els.map(img=>[img.closest('a').getAttribute('href'), img.getAttribute('src'), img.closest('a').getAttribute('aria-label').split('，')[0]])),[
@@ -378,6 +391,8 @@ try{
  await quiet.goto(origin+'/');await quiet.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
  if(!empty)assert(await quiet.locator('.home-topic-list a').evaluateAll(links=>links.length===4&&links.every(link=>link.getBoundingClientRect().right<=innerWidth)));
  assert.equal(await quiet.locator('#home-project-deck').evaluate(e=>e.swiper.autoplay.running),false);
+ assert(await quiet.locator('.home-grok-cast .home-grok-body').evaluateAll(els=>els.length===6&&els.every(el=>getComputedStyle(el).animationName==='none')));
+
  const quietBot=quiet.locator('.grokbot-mark');
  await quietBot.scrollIntoViewIfNeeded();
  await quiet.waitForFunction(()=>document.querySelector('.grokbot-mark')?.dataset.grokMotion==='reduced');

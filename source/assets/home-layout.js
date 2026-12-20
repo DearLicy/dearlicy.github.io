@@ -34,8 +34,18 @@
   ['mouseenter','mouseleave','focusin'].forEach(type=>panel.addEventListener(type,play));
   panel.addEventListener('focusout',()=>requestAnimationFrame(play));
   const motion=()=>{if(swiper)swiper.params.speed=reduced.matches?0:380;play();};
+  const cast=panel.parentElement.querySelector('.home-grok-cast');
+  let castVisible=false;
+  const syncCast=()=>cast?.classList.toggle('is-moving',castVisible&&!document.hidden&&!reduced.matches);
+  const castObserver=cast&&typeof IntersectionObserver==='function'?new IntersectionObserver(([entry])=>{
+    castVisible=entry.isIntersecting;syncCast();
+  },{threshold:.08}):null;
+  if(castObserver)castObserver.observe(cast);
+  else if(cast){castVisible=true;syncCast();}
+  document.addEventListener('visibilitychange',syncCast);
+  reduced.addEventListener('change',syncCast);
   document.addEventListener('visibilitychange',play);reduced.addEventListener('change',motion);
-  document.addEventListener('pjax:send',()=>{cleanup=true;document.removeEventListener('visibilitychange',play);reduced.removeEventListener('change',motion);swiper?.destroy(true,true);},{once:true});
+  document.addEventListener('pjax:send',()=>{cleanup=true;castObserver?.disconnect();cast?.classList.remove('is-moving');document.removeEventListener('visibilitychange',syncCast);reduced.removeEventListener('change',syncCast);document.removeEventListener('visibilitychange',play);reduced.removeEventListener('change',motion);swiper?.destroy(true,true);},{once:true});
   home.dataset.ready='yes';grid(false);
   home.querySelector('#random-hover')?.addEventListener('click',e=>{
     if(!e.currentTarget.dataset.friendCircle&&typeof window.toRandomPost==='function'&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();e.stopPropagation();window.toRandomPost();}

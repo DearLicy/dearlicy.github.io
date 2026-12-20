@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {load} from 'cheerio';
 import {emptyState} from './empty-state.mjs';
+import {renderHomeGrokBots} from './home-grok-bots.mjs';
 const file='public/index.html', $=load(fs.readFileSync(file,'utf8'));
 const hero=$('#home_top'), home=$('#blog-container').addClass('dear-home');
 const panel=hero.find('.topGroup'), cover=panel.find('#todayCard');
@@ -14,7 +15,7 @@ hero.attr('aria-label','首页推荐');
 const asset=name=>'/assets/'+name+'?v='+createHash('sha256').update(fs.readFileSync('public/assets/'+name)).digest('hex').slice(0,12);
 hero.prepend($('<link>').attr({rel:'stylesheet',href:asset('home-layout.css')}));
 hero.find('#random-hover').attr({'aria-label':'随便逛逛：阅读随机文章',href:$('#recent-posts .recent-post-item .article-title').first().attr('href')||'/archives/'});
-hero.find('#skills-tags-group-all').attr('aria-hidden','true');
+hero.find('#skills-tags-group-all').replaceWith(renderHomeGrokBots());
 if(!hasArticles){
  hero.find('#random-hover').attr({'aria-label':'浏览朋友圈',href:'/fcircle/','data-friend-circle':'true'}).find('.bannerText').text('浏览朋友圈');
  const feed=$('#recent-posts');
