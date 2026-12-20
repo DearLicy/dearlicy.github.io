@@ -11,7 +11,7 @@ tags:
   - Hexo
   - 安知鱼
   - GitHub Pages
-description: 从零搭建 Hexo 安知鱼博客：用 GitHub Actions 测试和发布，接入 GitHub Discussions 评论，再把友链申请做成可审核的自动化流程。
+description: 从零搭建 Hexo 安知鱼博客：用 GitHub Actions 测试和发布，接入 GitHub Discussions 评论，把友链申请做成可审核流程，再用静态单页和无状态 Worker 交付节点部署工具。
 cover: /art/blog-build/cover.jpg
 top_img: /art/blog-build/cover.jpg
 ---
@@ -31,8 +31,9 @@ top_img: /art/blog-build/cover.jpg
 | 测试与发布 | GitHub Actions + GitHub Pages | 构建 `public/`、检查链接和浏览器行为，测试通过后发布 |
 | 评论 | giscus 及其自托管改造 + GitHub Discussions | GitHub 登录；评论、回复和点赞保存在 GitHub |
 | 友链 | Issue 表单 + GitHub Actions + 安知鱼友链模板 | 收申请、读取站点资料、人工审核、随站发布 |
+| 工具实验室 | 独立静态单页 + 无状态 Cloudflare Worker | 提供交互实验和节点部署；页面由 Pages 托管，Worker 只转发单次请求 |
 
-Pages 只提供静态文件，不运行 Hexo 或 OAuth 服务。本站的网址一直是 `dearlicy.github.io`；评论需要的动态请求由单独的 Cloudflare Worker 处理。Worker 暂时不可用时，文章、站内搜索和已发布的友链仍能读；站内评论的读取和写入可能受影响，GitHub 自己的 Discussions 页面不依赖本站的 Worker。
+Pages 只提供静态文件，不运行 Hexo 或 OAuth 服务。本站的网址一直是 `dearlicy.github.io`；评论和节点部署各使用独立的 Cloudflare Worker，互不共享存储或凭据。评论 Worker 暂时不可用时，文章、站内搜索和已发布的友链仍能读，GitHub 自己的 Discussions 页面也不依赖它；节点部署 Worker 离线时，工具页仍能离线生成已有节点的订阅。
 
 ## 二、从仓库到上线
 
@@ -179,7 +180,51 @@ description: 用一句话告诉读者这篇文章解决什么问题。
 
 [朋友圈](/fcircle/)和友人帐不是一回事。友人帐是站点目录，朋友圈是订阅更新。本站朋友圈按安知鱼的「钓鱼／鱼塘」结构展示，构建脚本支持读取维护者明确加入的 RSS 或 Atom 源；**提交或批准友链不会自动订阅，该页目前还没有接入朋友的订阅源**。本站自己的文章订阅在 [`/atom.xml`](/atom.xml)，不等于朋友圈的数据源。
 
-## 五、发布前后，我会检查这些
+## 五、工具实验室：静态页面 + 无状态 Worker
+
+博客不必把所有交互都塞进一个后台。本站的 [CF 节点部署](/lab/cf-node-launcher/) 是一个独立单页：HTML、CSS、JavaScript 和二维码生成器全部随仓库发布，只有需要写入 Cloudflare 时才调用另一个无状态 Worker。完整架构、接口和排障见 [工具说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/cf-node-launcher.md)。
+
+### 1. 为什么不做进主题模板
+
+- 工具页不依赖主题 DOM、PJAX、评论区或打赏中控台，也不加载第三方脚本。`_config.yml` 用 `skip_render` 把它原样复制到 `public/`，`tools/finalize.mjs` 再跳过主题后处理。
+- 站内入口放在顶部「工具」组和「探索」菜单，构建时统一补上 `target="_blank"`、`rel="noopener noreferrer"` 与 `data-no-instant`，避免 PJAX 接管没有主题根节点的页面。
+- `tools/reading-formats.mjs` 不把工具页当作文章导出 Markdown；`tools/check.mjs` 单独检查独立文档结构、官方 Token 链接、无 Token 持久化和系统辅助功能降级；`tools/browser-test.mjs` 用模拟 Cloudflare API 验证完整交互。
+
+### 2. 静态页和 Worker 各做什么
+
+| 部分 | 负责什么 | 不负责什么 |
+| --- | --- | --- |
+| 浏览器单页 | Token 输入与验证、部署参数、订阅与二维码、格式导出、浏览器本地节点测速 | 不直接持有 Worker 密钥，不把 Token 写进存储或 URL |
+| 无状态 Worker | 来源白名单、JSON 校验、调用 Cloudflare API 创建 / 恢复 Pages 项目、读写 KV、绑定域名、读取 ProxyIP 快照 | 不绑定 KV / D1 / R2，不记录请求体，不保存 Token |
+| 用户的 Cloudflare 账户 | 运行部署出来的 EdgeTunnel Pages 项目及其 KV | 不依赖博客的服务器或域名 |
+
+页面只需要一个 Cloudflare 账号，不需要 VPS，也不强制绑定自有域名，默认使用 `*.pages.dev`。Worker 只允许 `https://dearlicy.github.io` 发起 `POST /api/*`，并要求 `Content-Type: application/json`；部署完成后，节点运行在用户自己的 Cloudflare 账户里，博客只提供页面和 API 转发。
+
+### 3. Token 只在页面内存里
+
+页面不会把 Token 写进 `localStorage`、`sessionStorage`、URL 或日志；唯一持久化的偏好是亮暗主题。Token 随单次 HTTPS 请求到达 Worker，由 Worker 转发到 Cloudflare 官方 API，响应和错误信息不会回显 Token。
+
+部署成功后，结果页会显示醒目的删除提醒卡，提供与创建 Token 相同的 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 官方入口，以及「仅清除本页内存中的 Token」按钮。删除 Token 只撤销后续管理权限，不会影响已经部署的节点。即使实现不保存凭据，也应使用独立 Cloudflare 小号，并在用完后立即删除一次性 Token。
+
+### 4. 在线版保留了哪些能力
+
+在线版保留一键部署、已有项目恢复、KV 热更新（ProxyIP、SOCKS5 / HTTP 出口、自定义优选入口、测速后写入最快 16 个入口）、自定义域名绑定与连通性检测、Clash / sing-box / Base64 导出、二维码、客户端深链、免 Token 快捷订阅，以及 ProxyIP 定时真探针快照筛选。
+
+有两项高风险能力在在线版主动关闭：任意目标端口探测 `POST /api/screen-proxyips` 和 Worker 边缘节点测速 `POST /api/test-nodes`。前者避免公共 Worker 被用于端口扫描或 SSRF；后者是因为边缘节点的延迟不能代表用户本地网络，改由浏览器直接发起 HTTPS 可达性探测。需要检测自己的候选列表时，在本机运行上游项目。公开 ProxyIP 是共享出口，只对套 Cloudflare 的站点生效，不适合银行、支付或高风控账号。
+
+### 5. 部署和验证
+
+Worker 的生成文件 `worker.js` 需要提交，修改 `workers/cf-node-launcher/src/` 后要重新生成并测试：
+
+```bash
+node workers/cf-node-launcher/build.mjs
+git diff --exit-code -- workers/cf-node-launcher/worker.js
+node --test workers/cf-node-launcher/test/worker.test.mjs
+```
+
+GitHub Actions 会执行这些无凭据检查，但不会自动部署 Worker；维护者需要用自己的 Cloudflare 账号执行一次 `npx wrangler login` 和 `npx wrangler deploy --config wrangler.toml`。默认地址 `https://dearlicy-cf-node-launcher.dearlicy.workers.dev` 写在工具页的 `meta[name="cf-launcher-api"]` 中，改名或绑定自定义域名时要同步修改。
+
+## 六、发布前后，我会检查这些
 
 | 看到的问题 | 先检查这里 |
 | --- | --- |
@@ -189,6 +234,9 @@ description: 用一句话告诉读者这篇文章解决什么问题。
 | GitHub 授权后回到站点仍显示未登录 | 核对工作模式、正式服务回调地址、App 是否安装到正确仓库；用真实浏览器验证，不看模拟测试就下结论 |
 | 友链申请没显示在站上 | 看 Issue 是否已经有预览、是否经仓主审核，以及后续 Pages 部署有没有成功；审批前不会出现 |
 | 朋友圈没有动态 | 查是否已配置 RSS / Atom、源地址是否有效；不要把“友链已批准”当作“已经订阅” |
+| 节点工具显示部署 API 离线 | 检查 `dearlicy-cf-node-launcher` Worker 是否已部署、页面 `meta` 地址是否一致；离线时快捷订阅仍可用 |
+| 节点部署成功但页面提示域名未连通 | 先等 30 秒到 3 分钟让 DNS / SSL 生效，再确认域名托管在同一 Cloudflare 账户；不要把浏览器测速超时直接当成节点不可用 |
+| 部署后忘记删除 Token | 打开工具页的官方令牌入口删除本次一次性 Token；删除不会停止节点，但能撤销后续管理权限 |
 
 此外，本站的[关于页](/about/)在构建时刷新公开 GitHub 头像、昵称、简介和公开计数，每周也有一次定时构建。GitHub 资料暂时取不到时，仍可以使用仓库里已有的快照。搜索、分类、标签、RSS 和页面本身都随静态产物一起发布，无需登录。
 
@@ -196,4 +244,4 @@ description: 用一句话告诉读者这篇文章解决什么问题。
 
 - [本站公开源码](https://github.com/DearLicy/dearlicy.github.io) · [实际部署记录](https://github.com/DearLicy/dearlicy.github.io/actions)
 - [Hexo 文档](https://hexo.io/zh-cn/docs/) · [安知鱼主题源码](https://github.com/anzhiyu-c/hexo-theme-anzhiyu)
-- [友链维护说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/friend-links.md) · [本站隐私与评论说明](/privacy/)
+- [友链维护说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/friend-links.md) · [CF 节点部署说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/cf-node-launcher.md) · [本站隐私与评论说明](/privacy/)

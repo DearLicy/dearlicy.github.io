@@ -7,7 +7,8 @@
     },
     "探索": {
       "项目": "/projects/ || anzhiyu-icon-box-archive",
-      "站点短记": "/essay/ || anzhiyu-icon-lightbulb"
+      "站点短记": "/essay/ || anzhiyu-icon-lightbulb",
+      "节点部署": "/lab/cf-node-launcher/ || anzhiyu-icon-rocket"
     },
     "友链": {
       "友人帐": "/link/ || anzhiyu-icon-link",
@@ -43,6 +44,16 @@
             "name": "JMora",
             "link": "/projects/jmora/",
             "icon": "/art/jmora-app.png"
+          }
+        ]
+      },
+      {
+        "title": "工具",
+        "item": [
+          {
+            "name": "CF 节点部署",
+            "link": "/lab/cf-node-launcher/",
+            "icon": "/art/brand/cf-launcher.svg"
           }
         ]
       }

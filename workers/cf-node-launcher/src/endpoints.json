@@ -1,0 +1,182 @@
+[
+  {
+    "host": "visa.cn",
+    "port": 443,
+    "label": "优选节点-01",
+    "region": "官方优选"
+  },
+  {
+    "host": "www.visa.com.sg",
+    "port": 443,
+    "label": "优选节点-02",
+    "region": "新加坡入口"
+  },
+  {
+    "host": "www.visa.com.hk",
+    "port": 443,
+    "label": "优选节点-03",
+    "region": "香港入口"
+  },
+  {
+    "host": "www.visa.com.tw",
+    "port": 443,
+    "label": "优选节点-04",
+    "region": "台湾入口"
+  },
+  {
+    "host": "www.visakorea.com",
+    "port": 443,
+    "label": "优选节点-05",
+    "region": "韩国入口"
+  },
+  {
+    "host": "www.visa.co.jp",
+    "port": 443,
+    "label": "优选节点-06",
+    "region": "日本入口"
+  },
+  {
+    "host": "usa.visa.com",
+    "port": 443,
+    "label": "优选节点-07",
+    "region": "美国入口"
+  },
+  {
+    "host": "myanmar.visa.com",
+    "port": 443,
+    "label": "优选节点-08",
+    "region": "亚太入口"
+  },
+  {
+    "host": "www.visa.com",
+    "port": 443,
+    "label": "优选节点-09",
+    "region": "欧美入口"
+  },
+  {
+    "host": "africa.visa.com",
+    "port": 443,
+    "label": "优选节点-10",
+    "region": "全球入口"
+  },
+  {
+    "host": "icook.hk",
+    "port": 443,
+    "label": "优选节点-11",
+    "region": "香港入口"
+  },
+  {
+    "host": "icook.tw",
+    "port": 443,
+    "label": "优选节点-12",
+    "region": "台湾入口"
+  },
+  {
+    "host": "shopify.com",
+    "port": 443,
+    "label": "优选节点-13",
+    "region": "全球Anycast"
+  },
+  {
+    "host": "time.is",
+    "port": 443,
+    "label": "优选节点-14",
+    "region": "全球Anycast"
+  },
+  {
+    "host": "www.gov.ua",
+    "port": 443,
+    "label": "优选节点-15",
+    "region": "欧洲入口"
+  },
+  {
+    "host": "www.csgo.com",
+    "port": 443,
+    "label": "优选节点-16",
+    "region": "欧美入口"
+  },
+  {
+    "host": "japan.com",
+    "port": 443,
+    "label": "优选节点-17",
+    "region": "日本入口"
+  },
+  {
+    "host": "singapore.com",
+    "port": 443,
+    "label": "优选节点-18",
+    "region": "新加坡入口"
+  },
+  {
+    "host": "skk.moe",
+    "port": 443,
+    "label": "优选节点-19",
+    "region": "亚太优选"
+  },
+  {
+    "host": "www.shopify.com",
+    "port": 443,
+    "label": "优选节点-20",
+    "region": "全球Anycast"
+  },
+  {
+    "host": "www.udemy.com",
+    "port": 443,
+    "label": "优选节点-21",
+    "region": "美国入口"
+  },
+  {
+    "host": "www.wto.org",
+    "port": 443,
+    "label": "优选节点-22",
+    "region": "欧洲入口"
+  },
+  {
+    "host": "www.who.int",
+    "port": 443,
+    "label": "优选节点-23",
+    "region": "欧洲入口"
+  },
+  {
+    "host": "www.ipget.net",
+    "port": 443,
+    "label": "优选节点-24",
+    "region": "亚太入口"
+  },
+  {
+    "host": "www.digitalocean.com",
+    "port": 443,
+    "label": "优选节点-25",
+    "region": "欧美入口"
+  },
+  {
+    "host": "www.cloudflare.com",
+    "port": 443,
+    "label": "优选节点-26",
+    "region": "官方入口"
+  },
+  {
+    "host": "cloudflare.182682.xyz",
+    "port": 443,
+    "label": "优选节点-27",
+    "region": "社区优选"
+  },
+  {
+    "host": "cdn.xn--b6gac.eu.org",
+    "port": 443,
+    "label": "优选节点-28",
+    "region": "社区优选"
+  },
+  {
+    "host": "edgetunnel.anycast.eu.org",
+    "port": 443,
+    "label": "优选节点-29",
+    "region": "社区优选"
+  },
+  {
+    "host": "bestcf.top",
+    "port": 443,
+    "label": "优选节点-30",
+    "region": "社区优选"
+  }
+]

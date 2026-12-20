@@ -22,6 +22,11 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build && npm run check
+      - name: Verify CF node launcher Worker
+        run: |
+          node workers/cf-node-launcher/build.mjs
+          git diff --exit-code -- workers/cf-node-launcher/worker.js
+          node --test workers/cf-node-launcher/test/worker.test.mjs
       - name: Verify desktop and phone viewports in runner Chrome
         run: npm run test:browser
         env:

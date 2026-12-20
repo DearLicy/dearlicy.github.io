@@ -72,7 +72,7 @@ export function buildReadingFormats(root='public',config=JSON.parse(fs.readFileS
  const byFile=new Map(posts.map(p=>[p.file,p]));
  for(const file of all){
   const html=fs.readFileSync(file,'utf8'),$=load(html),tags=[];
-  if(path.relative(root,file)==='lab/grokbot/index.html')continue;
+  if(['lab/grokbot/index.html','lab/cf-node-launcher/index.html'].includes(path.relative(root,file)))continue;
   for(const [type,href,title] of [['application/atom+xml','/atom.xml','Atom'],['application/rss+xml','/rss.xml','RSS 2.0'],...(byFile.has(file)?[['text/markdown',byFile.get(file).md.pathname,'Markdown']]:[])]){
    if(!$('head link[rel~="alternate"]').toArray().some(n=>$(n).attr('type')===type&&safeURL($(n).attr('href'),origin)===new URL(href,origin).href))tags.push(`<link rel="alternate" type="${type}" href="${xml(href)}" title="${title}">`);
   }

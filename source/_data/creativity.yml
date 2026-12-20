@@ -30,6 +30,11 @@
         "name": "项目",
         "color": "#27806b",
         "icon": "/art/marks/layers.svg"
+      },
+      {
+        "name": "Workers",
+        "color": "#d97736",
+        "icon": "/art/marks/worker.svg"
       }
     ]
   }

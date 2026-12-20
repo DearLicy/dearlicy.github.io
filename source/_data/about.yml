@@ -2,7 +2,7 @@
   {
     "name": "李初一",
     "subtitle": "Galgame里唯一拥有立绘的男性角色",
-    "description": "项目、技术教程与 AI 笔记。",
+    "description": "项目、技术教程与实用工具。",
     "avatarImg": "/art/avatar.jpg",
     "avatarSkills": {
       "left": [
@@ -27,7 +27,7 @@
     },
     "skillsTips": {
       "tips": "站点工具",
-      "title": "用这些工具搭建博客"
+      "title": "用这些工具搭建博客与工具页"
     },
     "careers": {
       "tips": "项目线索",
@@ -40,6 +40,10 @@
         {
           "color": "#8660cc",
           "desc": "JMora · 第三方阅读客户端"
+        },
+        {
+          "color": "#d97736",
+          "desc": "CF 节点部署 · 静态页面 + 无状态 Worker"
         },
         {
           "color": "#4577ae",
@@ -97,8 +101,8 @@
     },
     "like": {
       "like_tips": "站点工具箱",
-      "like_title": "从 Markdown 到 Pages",
-      "like_bottom": "Hexo、安知鱼、GitHub Actions",
+      "like_title": "静态页面，也能有交互",
+      "like_bottom": "Hexo、GitHub Actions、Cloudflare Workers",
       "like_bg": "/art/journal.svg"
     }
   }

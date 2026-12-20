@@ -457,6 +457,228 @@ try{
  assert(await tutorial.getByRole('heading',{name:'同一组采样点，两种轮廓'}).isVisible());
  await tutorial.close();
  console.log('Grok Bot tutorial and sandboxed demo: phone layout, keyframes, SVG export and shape controls');
+ const launcherApi='https://dearlicy-cf-node-launcher.dearlicy.workers.dev';
+ const launcherToken='cf_test_token_1234567890abcdef';
+ const launcherUuid='123e4567-e89b-12d3-a456-426614174000';
+ const launcherHost='cfnode-demo.pages.dev';
+ const launcherSubscription=(host=launcherHost,uuid=launcherUuid)=>{
+  const universal=`https://${host}/sub?token=${uuid}`;
+  const nodes=[
+   {id:1,label:'CF节点-默认直连',server:host,port:443,region:'默认入口',uri:`vless://${uuid}@${host}:443#default`},
+   {id:2,label:'CF节点-香港01',server:'alpha.test',port:443,region:'香港',uri:`vless://${uuid}@alpha.test:443#hk`},
+   {id:3,label:'CF节点-日本01',server:'beta.test',port:8443,region:'日本',uri:`vless://${uuid}@beta.test:8443#jp`},
+   {id:4,label:'CF节点-美国01',server:'gamma.test',port:443,region:'美国',uri:`vless://${uuid}@gamma.test:443#us`},
+   {id:5,label:'CF节点-超时测试',server:'dead.test',port:443,region:'测试',uri:`vless://${uuid}@dead.test:443#dead`},
+  ];
+  return {
+   host,uuid,ws_path:'/',admin_url:`https://${host}/admin`,universal_url:universal,
+   clash_url:`${universal}&target=clash`,singbox_url:`${universal}&target=singbox`,base64_url:`${universal}&target=base64`,
+   deep_links:{clash:`clash://install-config?url=${encodeURIComponent(universal+'&target=clash')}`,shadowrocket:'shadowrocket://add/sub://ZmFrZQ==?remark=CF',v2rayng:`v2rayng://install-sub?url=${encodeURIComponent(universal+'&target=base64')}`},
+   clash_yaml:`proxies:\n  - name: "CF节点-默认直连"\n    type: vless\n    server: ${host}\n`,
+   singbox_json:JSON.stringify({outbounds:nodes.map(n=>({type:'vless',tag:n.label,server:n.server}))},null,2),
+   base64_content:Buffer.from(nodes.map(n=>n.uri).join('\n')).toString('base64'),
+   nodes,
+  };
+ };
+ const launcherDeployment=()=>({
+  ok:true,account_id:'a'.repeat(32),project_name:'cfnode-demo',kv_namespace_id:'k'.repeat(32),
+  deployment_id:'dep-fixture',pages_host:launcherHost,active_host:launcherHost,custom_domain_result:null,
+  uuid:launcherUuid,admin_password:'FixturePass123',ws_path:'/',proxy_ip:'',outbound_proxy:'',
+  subscription:launcherSubscription(),
+ });
+ const launcherCalls=[];
+ async function stubLauncherApi(page){
+  const cors={'access-control-allow-origin':origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Content-Type'};
+  const json=(route,payload,status=200)=>route.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(payload)});
+  await page.route(launcherApi+'/api/**',async route=>{
+   const req=route.request(),url=new URL(req.url()),path=url.pathname;
+   if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:cors});
+   if(req.method()==='GET'&&path==='/api/health')return json(route,{ok:true,mode:'worker',version:'1.0.0',default_endpoints:30});
+   let body={};try{body=req.postDataJSON()||{}}catch{}
+   launcherCalls.push({path,body});
+   if(path==='/api/verify-token'){
+    assert.equal(body.token,launcherToken);
+    return json(route,{ok:true,token_status:'active',accounts:[{id:'a'.repeat(32),name:'Fixture Main'},{id:'b'.repeat(32),name:'Fixture Backup'}],default_account_id:'a'.repeat(32),has_dns_permission:true,zones:[{id:'z'.repeat(32),name:'example.com'}],existing_projects:[{name:'cfnode-old',is_managed:true}]});
+   }
+   if(path==='/api/list-projects')return json(route,{ok:true,projects:[{name:'cfnode-demo',is_managed:true}]});
+   if(path==='/api/deploy'||path==='/api/recover-pages')return json(route,launcherDeployment());
+   if(path==='/api/quick-sub')return json(route,{ok:true,subscription:launcherSubscription(body.host,body.uuid)});
+   if(path==='/api/update-kv-config')return json(route,{ok:true,proxy_ip:body.proxy_ip||'',outbound_proxy:body.outbound_proxy||'',endpoints_count:Array.isArray(body.endpoints)?body.endpoints.length:16,subscription:launcherSubscription()});
+   if(path==='/api/check-domain')return json(route,{ok:true,host:body.host,ready:true,http_code:200,latency_ms:42});
+   if(path==='/api/bind-domain')return json(route,{ok:true,hostname:'node.example.com',status:'pending',pages_target:launcherHost,subscription:launcherSubscription('node.example.com',launcherUuid)});
+   if(path==='/api/auto-hunt-proxyips')return json(route,{ok:true,mode:'auto_cached',region:body.region||'ALL',region_label:'全球全池',updated_at_cst:'2026-12-21 00:10 CST',harvested_total:5,cf_verified_count:3,residential_count:2,total:4,results:[
+    {raw:'1.1.1.1:443',host:'1.1.1.1',port:443,country_code:'HK',city:'Hong Kong',isp:'Residential ISP',reachable:true,cf_proxy_ok:true,grade:'RESIDENTIAL_STRONG',grade_label:'真反代·高置信家宽',latency_ms:18,cf_colo:'HKG',reverse_dns:'home.example'},
+    {raw:'2.2.2.2:443',host:'2.2.2.2',port:443,country_code:'US',isp:'Cable ISP',reachable:true,cf_proxy_ok:true,grade:'RESIDENTIAL_CANDIDATE',grade_label:'真反代·家宽候选',latency_ms:120},
+    {raw:'3.3.3.3:443',host:'3.3.3.3',port:443,country_code:'DE',isp:'Datacenter',reachable:true,cf_proxy_ok:true,grade:'DATACENTER',grade_label:'真反代·机房 IP',latency_ms:40},
+    {raw:'4.4.4.4:443',host:'4.4.4.4',port:443,country_code:'JP',reachable:false,cf_proxy_ok:false,grade:'UNREACHABLE',grade_label:'不可达',conn_error:'timeout'},
+   ]});
+   return json(route,{ok:false,error:'unexpected fixture path '+path},404);
+  });
+  await page.route('https://*.test/**',route=>{
+   const host=new URL(route.request().url()).hostname;
+   if(host==='dead.test')return route.abort('failed');
+   return route.fulfill({status:204,headers:{'access-control-allow-origin':'*'}});
+  });
+  await page.route(`https://${launcherHost}/**`,route=>route.fulfill({status:204,headers:{'access-control-allow-origin':'*'}}));
+ }
+ const launcherPage=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
+ const launcherErrors=[],launcherRequests=[];
+ launcherPage.on('pageerror',e=>launcherErrors.push(e.message));
+ launcherPage.on('request',req=>launcherRequests.push({url:req.url(),method:req.method(),postData:req.postData()}));
+ await stubLauncherApi(launcherPage);
+ await launcherPage.goto(origin+'/lab/cf-node-launcher/');
+ await launcherPage.waitForFunction(()=>document.querySelector('#apiStatus')?.dataset.state==='ok');
+ assert.equal(await launcherPage.locator('title').innerText(),'Cloudflare 节点一键部署 · 李初一');
+ assert.equal(await launcherPage.locator('#giscus-wrap,#aside-content,#footer-wrap').count(),0,'launcher is a standalone page');
+ assert.equal(await launcherPage.locator('#step1View').isVisible(),true);
+ assert.equal(await launcherPage.locator('#step2View').isVisible(),false);
+ assert.equal(await launcherPage.locator('#step3View').isVisible(),false);
+ assert.equal(await launcherPage.locator('#guide').isVisible(),true);
+ assert.equal(await launcherPage.locator('#guide .faq-item').count(),6);
+ assert.equal(await launcherPage.locator('#apiStatusText').innerText(),'部署 API 在线');
+ const launcherPalette=await launcherPage.evaluate(()=>{
+  const root=document.documentElement,previous=root.dataset.theme,card=document.querySelector('.card');
+  const priorTransition=card.style.transition;card.style.transition='none';
+  const sample=theme=>{root.dataset.theme=theme;return {bg:getComputedStyle(document.body).backgroundColor,card:getComputedStyle(card).backgroundColor,border:getComputedStyle(card).borderTopColor};};
+  const light=sample('light'),dark=sample('dark');root.dataset.theme=previous||'light';card.style.transition=priorTransition;return {light,dark};
+ });
+ assert.equal(launcherPalette.light.bg,'rgb(247, 248, 251)');
+ assert.equal(launcherPalette.light.card,'rgb(255, 255, 255)');
+ assert.equal(launcherPalette.light.border,'rgb(226, 226, 229)');
+ assert.equal(launcherPalette.dark.bg,'rgb(14, 16, 20)');
+ assert.equal(launcherPalette.dark.card,'rgb(23, 26, 32)');
+ assert.equal(launcherPalette.dark.border,'rgb(48, 52, 62)');
+ const themeBefore=await launcherPage.locator('html').getAttribute('data-theme');
+ await launcherPage.locator('#themeToggle').click();
+ const themeAfter=await launcherPage.locator('html').getAttribute('data-theme');
+ assert.notEqual(themeAfter,themeBefore);
+ assert.equal(await launcherPage.evaluate(()=>localStorage.getItem('cf-launcher-theme')),themeAfter);
+ await launcherPage.locator('#themeToggle').click();
+ const basicHref=await launcherPage.locator('#cfTokenLink').getAttribute('href');
+ const basicPermissions=JSON.parse(new URL(basicHref).searchParams.get('permissionGroupKeys'));
+ assert.deepEqual(basicPermissions.map(item=>item.key),['account_settings','page','workers_kv_storage']);
+ await launcherPage.locator('#chkIncludeDns').check();
+ const fullHref=await launcherPage.locator('#cfTokenLink').getAttribute('href');
+ const fullPermissions=JSON.parse(new URL(fullHref).searchParams.get('permissionGroupKeys'));
+ assert.deepEqual(fullPermissions.map(item=>item.key),['account_settings','page','workers_kv_storage','zone','dns']);
+ await launcherPage.locator('#chkIncludeDns').uncheck();
+ await launcherPage.locator('#cfTokenInput').fill(launcherToken);
+ await launcherPage.locator('#btnToggleEye').click();
+ assert.equal(await launcherPage.locator('#cfTokenInput').getAttribute('type'),'text');
+ assert.equal(await launcherPage.locator('#btnToggleEye').getAttribute('aria-pressed'),'true');
+ await launcherPage.locator('#btnToggleEye').click();
+ assert.equal(await launcherPage.locator('#cfTokenInput').getAttribute('type'),'password');
+ await launcherPage.locator('#btnVerify').click();
+ await launcherPage.locator('#step2View').waitFor({state:'visible'});
+ assert.equal(await launcherPage.locator('#accountSelect option').count(),2);
+ assert((await launcherPage.locator('#step2Ok').innerText()).includes('Fixture Main'));
+ assert.equal(await launcherPage.locator('#recoverChips .chip').count(),1);
+ assert((await launcherPage.locator('#recoverChips .chip').innerText()).includes('cfnode-old'));
+ assert.equal(await launcherPage.locator('#customDomainInput').isDisabled(),false);
+ assert((await launcherPage.locator('#dnsHint').innerText()).includes('example.com'));
+ await launcherPage.locator('#accountSelect').selectOption('b'.repeat(32));
+ await launcherPage.waitForFunction(()=>document.querySelector('#step2Ok')?.textContent.includes('Fixture Backup'));
+ assert((await launcherPage.locator('#recoverChips .chip').innerText()).includes('cfnode-demo'));
+ await launcherPage.locator('#btnDeploy').click();
+ await launcherPage.locator('#step3View').waitFor({state:'visible'});
+ assert((await launcherPage.locator('#resSubUrl').innerText()).includes('/sub?token='));
+ assert.equal(await launcherPage.locator('#inlineQrPad svg').count(),1,'inline subscription QR is rendered locally');
+ assert.equal(await launcherPage.locator('#tokenReminder').isVisible(),true,'token deletion reminder is visible after deploy');
+ assert.equal(await launcherPage.locator('#btnDeleteToken').getAttribute('href'),'https://dash.cloudflare.com/profile/api-tokens');
+ assert.equal(await launcherPage.locator('#btnDeleteToken').getAttribute('target'),'_blank');
+ assert.equal(await launcherPage.locator('#btnForgetToken').isVisible(),true);
+ assert.equal(await launcherPage.locator('#btnDeepClash').getAttribute('href').then(h=>h.startsWith('clash://')),true);
+ await launcherPage.locator('#nodesDrawer summary').click();
+ await launcherPage.locator('#btnTestNodes').click();
+ await launcherPage.waitForFunction(()=>document.querySelector('#testMsg')?.textContent.includes('测速完成'));
+ assert((await launcherPage.locator('#nodeList .ms-pill').count())>=4,'local node probes show latency pills');
+ assert((await launcherPage.locator('#nodeList .ms-pill.ms-bad').count())>=1,'failed local probes are marked');
+ assert.equal(await launcherPage.locator('#btnSaveFastestKv').isVisible(),true);
+ await launcherPage.locator('#btnSaveFastestKv').click();
+ await launcherPage.waitForFunction(()=>document.querySelector('#testMsg')?.textContent.includes('热写入 Workers KV'));
+ await launcherPage.locator('#btnToggleCustomEps').click();
+ await launcherPage.locator('#customEpsInput').fill('alpha.test:443#自选入口');
+ await launcherPage.locator('#btnApplyCustomEps').click();
+ await launcherPage.waitForFunction(()=>document.querySelector('#testMsg')?.textContent.includes('自定义优选入口热写入 KV'));
+ await launcherPage.locator('#outboundDrawer summary').click();
+ await launcherPage.locator('#kvProxyIpInput').fill('1.1.1.1:443');
+ await launcherPage.locator('#btnSaveOutboundKv').click();
+ await launcherPage.waitForFunction(()=>document.querySelector('#outboundMsg')?.textContent.includes('落地出口已热写入'));
+ await launcherPage.locator('#bindDomainDrawer summary').click();
+ await launcherPage.locator('#bindDomainInput').fill('node.example.com');
+ await launcherPage.locator('#btnBindDomain').click();
+ await launcherPage.waitForFunction(()=>document.querySelector('#bindMsg')?.textContent.includes('已绑定 node.example.com'));
+ assert((await launcherPage.locator('#resHost').innerText()).includes('node.example.com'));
+ await launcherPage.locator('#btnCheckReady').click();
+ await launcherPage.waitForFunction(()=>document.querySelector('#readyMsg')?.textContent.includes('节点已连通'));
+ await launcherPage.locator('#chkTokenDeleted').check();
+ assert(await launcherPage.locator('#tokenReminder').evaluate(el=>el.classList.contains('is-confirmed')));
+ await launcherPage.locator('#btnForgetToken').click();
+ assert.equal(await launcherPage.locator('#cfTokenInput').inputValue(),'');
+ assert.equal(await launcherPage.locator('#tokenReminder').evaluate(el=>el.classList.contains('is-forgotten')),true);
+ assert.equal(await launcherPage.locator('#bindDomainDrawer').isVisible(),false,'forgetting the token disables token-only KV controls');
+ assert.equal(await launcherPage.locator('#outboundDrawer').isVisible(),false);
+ assert((await launcherPage.locator('#resSubUrl').innerText()).includes('/sub?token='),'subscription remains available after forgetting the token');
+ const storedAfterForget=await launcherPage.evaluate(()=>({local:JSON.stringify(localStorage),session:JSON.stringify(sessionStorage),url:location.href}));
+ assert(!storedAfterForget.local.includes(launcherToken)&&!storedAfterForget.session.includes(launcherToken)&&!storedAfterForget.url.includes(launcherToken),'token is never persisted');
+ const tokenRequests=launcherRequests.filter(req=>req.postData&&req.postData.includes(launcherToken));
+ assert(tokenRequests.length>=3,'verification, deploy and KV calls carry the in-memory token');
+ assert(tokenRequests.every(req=>req.url.startsWith(launcherApi+'/api/')),'token is only sent to the stateless launcher Worker');
+ assert.equal(launcherCalls.some(call=>call.path==='/api/health'&&call.body.token),false);
+ await launcherPage.locator('#btnReset').click();
+ await launcherPage.locator('#step1View').waitFor({state:'visible'});
+ assert.equal(await launcherPage.locator('#cfTokenInput').inputValue(),'');
+ assert.equal(await launcherPage.locator('#rail2').isDisabled(),true);
+ assert.equal(await launcherPage.locator('#step3View').isVisible(),false);
+ await launcherPage.locator('#btnOpenQuickSub').click();
+ await launcherPage.locator('#quickModal').waitFor({state:'visible'});
+ await launcherPage.locator('#qsHost').fill('existing.pages.dev');
+ await launcherPage.locator('#qsUuid').fill(launcherUuid);
+ await launcherPage.locator('#btnQuickSubmit').click();
+ await launcherPage.locator('#step3View').waitFor({state:'visible'});
+ assert.equal(await launcherPage.locator('#quickSubNote').isVisible(),true);
+ assert.equal(await launcherPage.locator('#tokenReminder').isVisible(),false);
+ assert((await launcherPage.locator('#resSubUrl').innerText()).includes('existing.pages.dev'));
+ await launcherPage.locator('#nodeList .node-row').first().getByRole('button',{name:'扫码'}).click();
+ await launcherPage.locator('#qrModal').waitFor({state:'visible'});
+ assert.equal(await launcherPage.locator('#qrPad svg').count(),1);
+ await launcherPage.keyboard.press('Escape');
+ await launcherPage.locator('#qrModal').waitFor({state:'hidden'});
+ await launcherPage.locator('#btnOpenScreener').click();
+ await launcherPage.locator('#screenerModal').waitFor({state:'visible'});
+ await launcherPage.locator('#screenerResults .screen-row').first().waitFor({state:'visible'});
+ assert.equal(await launcherPage.locator('#screenerResults .screen-row').count(),3,'default filter hides unreachable rows');
+ await launcherPage.locator('#chkOnlyRes').check();
+ assert.equal(await launcherPage.locator('#screenerResults .screen-row').count(),2,'residential filter keeps strong and candidate rows');
+ await launcherPage.locator('#chkOnlyRes').uncheck();
+ await launcherPage.locator('#screenerResults .screen-row').first().getByRole('button',{name:'填入部署'}).click();
+ await launcherPage.locator('#screenerModal').waitFor({state:'hidden'});
+ assert.equal(await launcherPage.locator('#proxyIpInput').inputValue(),'1.1.1.1:443');
+ assert.deepEqual(launcherErrors,[],'launcher has no page errors');
+ await launcherPage.close();
+ const launcherMobile=await browser.newPage({viewport:{width:390,height:844}});
+ await stubLauncherApi(launcherMobile);
+ await launcherMobile.goto(origin+'/lab/cf-node-launcher/');
+ await launcherMobile.waitForFunction(()=>document.querySelector('#apiStatus')?.dataset.state==='ok');
+ assert.equal(await launcherMobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'launcher has no horizontal overflow at 390px');
+ await launcherMobile.locator('#btnOpenQuickSub').click();
+ const mobileModal=await launcherMobile.locator('#quickModal .modal-box').boundingBox();
+ assert(mobileModal&&mobileModal.x>=0&&mobileModal.x+mobileModal.width<=390,'quick modal fits phone viewport');
+ await launcherMobile.keyboard.press('Escape');
+ await launcherMobile.close();
+ const launcherQuiet=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ await stubLauncherApi(launcherQuiet);
+ await launcherQuiet.goto(origin+'/lab/cf-node-launcher/');
+ await launcherQuiet.waitForFunction(()=>document.querySelector('#apiStatus')?.dataset.state==='ok');
+ const reducedMotion=await launcherQuiet.evaluate(()=>({
+  hero:getComputedStyle(document.querySelector('.hero-copy')).animationName,
+  flow:getComputedStyle(document.querySelector('.flow-connector i')).animationName,
+  bloom:getComputedStyle(document.querySelector('.bloom')).animationName,
+  button:getComputedStyle(document.querySelector('.btn')).transitionDuration,
+ }));
+ assert.deepEqual(reducedMotion,{hero:'none',flow:'none',bloom:'none',button:'0s'});
+ await launcherQuiet.close();
+ console.log('CF node launcher: theme parity, token privacy, deploy, KV hot updates, domain binding, quick subscription, screener, mobile and reduced motion');
  const quiet=await browser.newPage({viewport:{width:320,height:844},reducedMotion:'reduce'});
  await quiet.goto(origin+'/');await quiet.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
  if(!empty)assert(await quiet.locator('.home-topic-list a').evaluateAll(links=>links.length===4&&links.every(link=>link.getBoundingClientRect().right<=innerWidth)));

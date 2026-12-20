@@ -1,4 +1,40 @@
-# Blog appearance
+# 站点外观与排版
 
-- The footer animation is a local adaptation of the [GrokBot 解剖 brand mark](https://grokbot.yin.wiki/design-system/brand.svg), with [projected eye cutouts and independently authored idle clips](grokbot-shape-and-motion.md). It has no mouse tracking and skips motion offscreen, in background tabs and with reduced motion. The footer button still returns to the top. Its foreground `#0a0a0c` is the light-mode theme accent, with charcoal controls and light text in dark mode.
-- Reward pictures are configured once in `_config.anzhiyu.yml`. The About and article buttons open the same native AnZhiYu reward-only console. The normal console keeps the QR layer hidden until the support button beside the theme switch is pressed. Both QR views are frameless; the images retain their original white scan margins. The overlay supports keyboard close and works across PJAX navigation. The QR files are the owner's unchanged site assets.
+## 主题与色彩
+
+博客沿用 AnZhiYu 1.7.1 的卡片结构与系统字体栈，不引入额外 UI 框架。亮色主色为 `#0a0a0c`，暗色主色为 `#454548`；卡片圆角为 20px，正文与次要信息通过 `--anzhiyu-fontcolor`、`--anzhiyu-secondtext` 和卡片边框建立层级。页面级样式集中在 `source/assets/`，通过 `tools/finalize.mjs` 注入，避免覆盖主题模板。
+
+工具页 `/lab/cf-node-launcher/` 使用独立设计变量，但与博客保持相近的观感：
+
+| 变量 | 亮色 | 暗色 | 用途 |
+| --- | --- | --- | --- |
+| 画布 | `#f7f8fb` | `#0e1014` | 页面背景 |
+| 卡片 | `#ffffff` | `#171a20` | 内容卡片与弹层 |
+| 主文字 | `#1b1d24` | `#eef0f5` | 标题与正文 |
+| 强调色 | `#5f57c9` | `#a39af3` | 链接、焦点、步骤高亮 |
+| 暖色点缀 | `#e88f5a` | `#f1a376` | 渐变标题、流程光点 |
+| 边框 | `#e2e2e5` | `#30343e` | 卡片与输入框边界 |
+
+工具页支持跟随系统初始主题、手动切换亮暗，并只把主题偏好写入 `localStorage` 的 `cf-launcher-theme`；不保存 Token、UUID 或节点配置。
+
+## 排版与布局
+
+- **字体**：工具页使用系统中文字体栈（PingFang SC、Hiragino Sans GB、Microsoft YaHei、Segoe UI 等），代码与数字使用等宽字体栈；博客正文继承主题字体设置。
+- **字号与行高**：工具页正文基准 15px / 1.6，引导文字约 16.5px / 1.78，卡片标题使用 `clamp()` 自适应，辅助说明保持在 11–13px 并保证对比度。
+- **容器与留白**：工具页主容器最大宽度 1240px，顶部栏最大宽度 1320px；内容卡片统一 20px 圆角、细边框和柔和阴影，按钮统一为胶囊形。
+- **响应式**：主要断点为 980px、720px 和 460px。桌面采用左右分栏，平板转为单列，手机端卡片内边距收紧、操作按钮换行；390px 视口不允许出现横向滚动。
+- **独立文档**：工具页使用自己的 `index.html`、`styles.css` 和 `app.js`，不套用主题侧栏、页脚、评论区或打赏中控台；`tools/finalize.mjs` 跳过其主题后处理，站内入口统一 `target="_blank"` 与 `data-no-instant`。
+
+## 动效
+
+- 首页项目封面使用原生 Swiper 轮播，支持触摸、键盘按钮、循环切换与减少动画暂停。
+- 卡片悬停使用轻微上浮和阴影变化；工具页步骤切换使用 `panel-in`，弹窗使用淡入与缩放，流程连线使用短距离光点移动，背景仅保留缓慢漂移的柔光，不使用影响阅读的大幅动画。
+- 默认模式下完整保留上述动画，不为普通访问削弱动效。只有系统主动开启 `prefers-reduced-motion: reduce` 辅助功能时，才关闭工具页的漂移、光点、渐变与过渡动画，并暂停首页轮播和页脚动画；内容与交互保持可用。
+- 页脚 Grok Bot 是 [GrokBot 解剖品牌图形](https://grokbot.yin.wiki/design-system/brand.svg) 的本地改编，采用 [球面眼孔投影与独立待机片段](grokbot-shape-and-motion.md)，不读取鼠标位置，离屏或后台标签页停止刷新，减少动画时保留静态图标。按钮仍负责返回顶部。
+
+## 交互与无障碍
+
+- 工具页提供跳到主内容链接、可见焦点环、语义化标题、表单标签、`aria-live` 状态提示与 `aria-current` 步骤指示。
+- 弹窗打开时背景区域设为 `inert`，焦点限制在弹窗内；支持 `Escape` 关闭并把焦点还给触发按钮。
+- 状态不只用颜色区分：API 状态、测速延迟、ProxyIP 等级和 Token 提醒都同时提供文字或图标。
+- 打赏收款码只在 `_config.anzhiyu.yml` 配置一次，关于页和文章入口打开同一个原生 AnZhiYu 中控台；二维码保留原图白边，弹层支持键盘关闭并跨 PJAX 工作。

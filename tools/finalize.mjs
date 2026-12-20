@@ -67,10 +67,12 @@ const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-n
 const recentCard=sample?load(fs.readFileSync(sample,'utf8'))('.card-recent-post').first().toString():'';
 for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.html'))){
   if(file==='lab/grokbot/index.html')continue; // The dependency-free lab has its own complete document.
+  if(file==='lab/cf-node-launcher/index.html')continue; // Standalone tool page with its own complete document.
   let html=fs.readFileSync(dest(file),'utf8');const $=load(html,{decodeEntities:false});
   $('meta[name=viewport]').attr('content','width=device-width, initial-scale=1');
   // Full navigation is required: the self-contained demo does not have Hexo PJAX roots.
   $('a[href="/lab/grokbot/"],a[href^="/lab/grokbot/#"]').attr({target:'_blank',rel:'noopener noreferrer','data-no-instant':''});
+  $('a[href="/lab/cf-node-launcher/"],a[href^="/lab/cf-node-launcher/#"]').attr({target:'_blank',rel:'noopener noreferrer','data-no-instant':''});
   $('head link[href="/assets/a11y.css"]').attr('href',friendAssets['a11y.css']);
   $('script[src="/js/utils.js"]').attr('src','/js/utils.js?v=essay-swiper-ready');
   $('head link[rel="icon"],head link[rel="shortcut icon"],head link[rel="apple-touch-icon"]').remove();

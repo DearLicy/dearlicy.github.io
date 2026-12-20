@@ -1,0 +1,175 @@
+# CF 节点部署工具
+
+在线入口：[`/lab/cf-node-launcher/`](https://dearlicy.github.io/lab/cf-node-launcher/)
+
+这是基于上游 [`0xkaka/cf-node-launcher`](https://github.com/0xkaka/cf-node-launcher)（MIT）改造的博客单页工具。它把 EdgeTunnel 的 Cloudflare Pages 部署、项目恢复、KV 热更新、订阅导出和自定义域名绑定收进一个页面，不需要自己的 VPS，也不强制绑定自有域名。
+
+页面本体由 GitHub Pages 静态托管；需要访问 Cloudflare API 的请求由独立的无状态 Cloudflare Worker 转发。Token 只在用户当前页面内存和单次 HTTPS 请求中出现，不写入仓库、KV、数据库、浏览器存储或应用日志。
+
+## 架构与职责
+
+```text
+浏览器（GitHub Pages 上的独立工具单页）
+  ├─ 本地完成：二维码、Clash / sing-box / Base64 导出、浏览器本地节点测速
+  └─ 单次 HTTPS 请求（携带当前页面内存中的 Token）
+        │
+        ▼
+无状态 Cloudflare Worker（只做来源校验与 Cloudflare API 转发）
+        │
+        ▼
+Cloudflare 官方 API
+  ├─ 用户自己的 Pages 项目（上传 _worker.js 与 robots.txt）
+  └─ 用户自己的 Workers KV（meta、优选入口、ProxyIP / 出口配置）
+```
+
+| 部分 | 位置 | 职责 |
+| --- | --- | --- |
+| 工具单页 | `source/lab/cf-node-launcher/` | 完整独立的 HTML、CSS、JavaScript 和本地二维码生成器；不依赖主题 DOM、PJAX、评论或第三方 CDN |
+| 部署 API Worker | `workers/cf-node-launcher/` | 校验来源、转发 Cloudflare API、生成部署与恢复结果；无 KV / D1 / R2 绑定 |
+| EdgeTunnel 模板 | `workers/cf-node-launcher/src/edgetunnel_worker.js` | 部署到用户自己 Pages 项目的 Worker 脚本 |
+| 构建产物 | `workers/cf-node-launcher/worker.js` | 由 `build.mjs` 将模板、EdgeTunnel 和默认入口合并生成，`wrangler.toml` 直接部署此文件 |
+
+节点最终运行在**用户自己的 Cloudflare 账户**里。博客只提供页面与 API 转发，不托管用户节点，也不持有用户 Cloudflare 凭据。
+
+## 与上游能力的对应
+
+| 能力 | 在线版处理 |
+| --- | --- |
+| Token 预填创建链接 | 保留。默认申请 `Account Settings: Read`、`Cloudflare Pages: Edit`、`Workers KV Storage: Edit`；勾选域名选项后追加 `Zone: Read` 和 `DNS: Edit` |
+| Token 验证与账户切换 | 保留。校验 Token 状态、读取账户列表、托管域名与已有 Pages 项目 |
+| 一键部署 EdgeTunnel | 保留。创建或更新 Pages 项目、创建 KV 命名空间、写入环境变量并直传 `_worker.js` |
+| 已有项目恢复 | 保留。从 Pages 环境变量和 KV `meta` 恢复 UUID、路径、后台密码、出口配置与订阅 |
+| 订阅与导出 | 保留。生成通用订阅、Clash YAML、sing-box JSON、Base64、UUID、二维码，以及 Clash / 小火箭 / v2rayNG 深链 |
+| KV 热更新 | 保留。可更新 ProxyIP、SOCKS5 / HTTP 全流量出口、自定义优选入口，以及本地测速后最快的 16 个入口，无需重新部署 Pages |
+| 自定义域名 | 保留。为已托管在 Cloudflare 的域名绑定 Pages 域名并创建 CNAME，再检查 `/health` 连通性 |
+| 已有节点快捷订阅 | 保留。输入域名与 UUID 即可离线生成订阅和二维码，不读取 Token |
+| ProxyIP 快照筛选 | 保留。读取上游定时真探针快照并按地区筛选；页面明确标注共享出口风险 |
+| 任意目标端口探测 | **在线版关闭** `POST /api/screen-proxyips`，避免把公共 Worker 变成端口扫描或 SSRF 入口；需要检测自己的候选列表时，在本机运行上游项目 |
+| Worker 边缘节点测速 | **在线版关闭** `POST /api/test-nodes`；节点测速改由浏览器直接发起 HTTPS 可达性探测，更接近用户本地网络 |
+
+本地节点测速并发为 6、单个超时 3.5 秒，使用 `fetch(..., { mode: 'no-cors' })` 只判断请求是否完成，因此可能受 IP 入口证书校验影响。它只是可达性参考，不代表节点协议一定可用；测速由浏览器直接连接节点入口，不经过博客 Worker，也不携带 Token，但这些入口可以看到用户的网络 IP。
+
+## Token 与隐私边界
+
+- **只在页面内存中保存。** Token 仅存在于当前页面的 JavaScript 状态和密码输入框；刷新页面、点击「重新开始」或「仅清除本页内存中的 Token」后即被清空。页面只在 `localStorage` 保存亮暗主题偏好，不保存 Token、UUID 或节点配置。
+- **不落盘、不记录、不回显。** Worker 不绑定持久化存储，不记录请求体，错误响应也不会回显 Token。Token 随单次请求经 HTTPS 到达 Worker 后，由 Worker 放入 `Authorization: Bearer` 请求头转发给 Cloudflare 官方 API。
+- **来源白名单。** 所有 `POST /api/*` 都要求允许的 `Origin` 和 JSON 请求体，默认只允许 `https://dearlicy.github.io`；没有通配符 CORS。`GET /api/health` 与订阅生成不读取 Token。
+- **域名探测收敛。** `/api/check-domain` 对非 `*.pages.dev` 域名要求提供 Token，并先确认该域名属于指定 Pages 项目，再请求 `/health`，不提供任意主机探测入口。
+- **部署完成提醒删除。** 部署成功后页面显示 Token 删除提醒卡，提供与创建 Token 相同的 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 官方入口、确认勾选和清除本页内存按钮。删除 Token 只撤销后续管理权限，不会停止已部署的节点。
+
+即使实现不保存 Token，仍建议用独立 Cloudflare 小号部署，并在用完后立即删除一次性 Token。不要把 Token 写进仓库、Issue、聊天截图或浏览器书签。
+
+公开 ProxyIP 是共享出口，只对套了 Cloudflare 的站点生效，且会轮换。它不适合登录银行、支付或高风控账号；需要稳定出口时，应配置自己的 SOCKS5 / HTTP 落地。
+
+## 部署 Worker
+
+需要 Cloudflare 账号、Node 24 和可用的 Wrangler。首次部署：
+
+```bash
+# 从仓库根目录生成并测试 Worker
+node workers/cf-node-launcher/build.mjs
+node --test workers/cf-node-launcher/test/worker.test.mjs
+
+# 登录并部署
+cd workers/cf-node-launcher
+npx wrangler login
+npx wrangler deploy --config wrangler.toml
+```
+
+默认名称和地址：
+
+```text
+dearlicy-cf-node-launcher
+https://dearlicy-cf-node-launcher.dearlicy.workers.dev
+```
+
+页面通过 `source/lab/cf-node-launcher/index.html` 中的元信息定位 Worker：
+
+```html
+<meta name="cf-launcher-api" content="https://dearlicy-cf-node-launcher.dearlicy.workers.dev">
+```
+
+修改 Worker 名称或绑定自定义域名后，要同步修改这个地址。Worker 与评论服务是两个独立部署，地址和凭据互不共用。
+
+默认环境变量见 `workers/cf-node-launcher/wrangler.toml`：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `ALLOWED_ORIGINS` | `https://dearlicy.github.io` | 允许调用 `POST /api/*` 的来源，多个来源用逗号分隔 |
+| `PROXYIP_FEED_URL` | 上游 `proxyip-data` 分支的 `proxyips.json` | 定时真探针 ProxyIP 快照地址 |
+
+如果以后给博客绑定自定义域名，把新来源追加到 `ALLOWED_ORIGINS`；本地调试不要修改线上默认值。
+
+GitHub Actions 只执行 Worker 构建、生成文件一致性检查和单元测试，不需要、也不持有 Cloudflare 部署凭据。Worker 上线仍需维护者手动部署一次。
+
+## 本地预览
+
+先构建博客并启动静态服务器：
+
+```bash
+npm ci
+npm run build
+python3 -m http.server 4000 --directory public
+```
+
+再启动本地 Worker，并把本地页面来源加入白名单：
+
+```bash
+npx wrangler dev --config workers/cf-node-launcher/wrangler.toml \
+  --var ALLOWED_ORIGINS:https://dearlicy.github.io,http://localhost:4000
+```
+
+本地 Worker 默认监听 `http://localhost:8787`。验证本地接口时，可临时把页面中的 `meta[name="cf-launcher-api"]` 指向本地地址，或使用浏览器测试里的请求拦截；不要把临时地址提交到仓库。来源必须与浏览器地址栏的协议、主机和端口完全一致，使用 `file://` 或 `127.0.0.1` 不会匹配 `http://localhost:4000`。
+
+## 验证命令
+
+```bash
+# Worker 生成与接口契约
+node workers/cf-node-launcher/build.mjs
+node --test workers/cf-node-launcher/test/worker.test.mjs
+
+# 博客构建、静态检查与站内导航测试
+npm run build
+npm run check
+
+# 桌面与手机浏览器测试（本地可设置 CHROMIUM_PATH）
+npm run test:browser
+```
+
+`tools/check.mjs` 会检查工具页入口、独立文档结构、Token 创建与删除链接、无第三方脚本、无主题评论/打赏残留，以及前端不持久化 Token。`tools/browser-test.mjs` 使用模拟 Cloudflare API 覆盖验证、部署、KV 热更新、域名绑定、快捷订阅、ProxyIP 筛选、手机布局和减少动画。
+
+## 常见问题
+
+**页面显示「部署 API 离线」怎么办？**
+
+说明浏览器无法访问 Worker 的 `/api/health`。常见原因是 Worker 尚未部署、网络被拦截或默认地址与页面元信息不一致。离线时页面仍可使用「已有节点 · 生成订阅」、配置导出和二维码，但不能验证 Token 或部署新节点。
+
+**提示 Token 权限不足或无法读取账户？**
+
+确认创建的是「账户（Account）」类别的 API Token，而不是「用户（User）」类别，并包含 `Account Settings: Read`、`Cloudflare Pages: Edit`、`Workers KV Storage: Edit`。绑定自定义域名还需要 `Zone: Read` 和 `DNS: Edit`。刚登录 Cloudflare 后若令牌页为空白，切回工具页重新点击创建按钮。
+
+**提示同名 Pages 项目已存在？**
+
+可以直接点击第 2 步检测到的已有项目标签恢复订阅，无需重装；也可以换一个项目名。项目名只允许小写字母、数字和连字符，长度 3 到 58 位，且不能以连字符开头或结尾。
+
+**刚部署或刚绑定域名，检测还不通？**
+
+Pages 首次部署、DNS 记录和证书签发需要时间，通常等待 30 秒到 3 分钟再测。自定义域名必须先作为站点托管在同一个 Cloudflare 账户下；工具会尝试自动创建 CNAME。
+
+**本地测速显示超时，但客户端能用？**
+
+浏览器测速只是 HTTPS 可达性探测，IP 入口可能因证书校验失败显示超时，不代表节点协议不可用。请以客户端实际导入后的连接结果为准。测速请求由浏览器直接访问节点入口，会暴露你的网络 IP，但不经过本站 Worker。
+
+**删除 Token 后节点会停吗？**
+
+不会。删除 Token 只撤销后续调用 Cloudflare API 的管理权限；已部署的 Pages 项目、KV 和节点继续运行。想彻底下线，请到 Cloudflare 控制台删除对应的 Pages 项目和 KV 命名空间。
+
+**页面会保存我的 Token 吗？**
+
+不会。Token 只在当前页面内存和单次请求中使用，刷新、重新开始或点击清除按钮即消失；Worker 不持久化、不记录请求体。仍建议每次使用一次性 Token，并在部署完成后立即删除。
+
+## 维护与许可
+
+- 修改 `workers/cf-node-launcher/src/` 后必须重新运行 `node workers/cf-node-launcher/build.mjs`，并提交更新后的 `worker.js`。
+- 上游项目为 MIT License，许可证和改造说明见 `workers/cf-node-launcher/LICENSE.upstream` 与 `workers/cf-node-launcher/THIRD_PARTY_NOTICES.md`。
+- 页面样式规范见 [`docs/appearance.md`](appearance.md)，隐私说明见 [`source/privacy/index.md`](../source/privacy/index.md)，Worker 接口细节见 [`workers/cf-node-launcher/README.md`](../workers/cf-node-launcher/README.md)。
