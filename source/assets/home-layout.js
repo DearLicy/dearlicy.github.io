@@ -19,6 +19,7 @@
     if(!home.isConnected||cleanup||typeof window.Swiper!=='function')return;
     swiper=new Swiper(deck,{loop:true,speed:reduced.matches?0:380,effect:'fade',fadeEffect:{crossFade:true},allowTouchMove:true,a11y:{enabled:false},
       autoplay:{delay:5500,disableOnInteraction:false},on:{init(){this.el.querySelectorAll('.swiper-slide-duplicate[id]').forEach(x=>x.removeAttribute('id'));setActive(this);},slideChangeTransitionEnd(){setActive(this);}}});
+    if(typeof anzhiyu!=='undefined')anzhiyu.initIndexEssay?.();
     home.dataset.carousel='ready';play();
   }
   panel.addEventListener('click',e=>{

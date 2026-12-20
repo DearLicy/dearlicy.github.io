@@ -69,6 +69,7 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   // Full navigation is required: the self-contained demo does not have Hexo PJAX roots.
   $('a[href="/lab/grokbot/"],a[href^="/lab/grokbot/#"]').attr({target:'_blank',rel:'noopener noreferrer','data-no-instant':''});
   $('head link[href="/assets/a11y.css"]').attr('href',friendAssets['a11y.css']);
+  $('script[src="/js/utils.js"]').attr('src','/js/utils.js?v=essay-swiper-ready');
   $('head link[rel="icon"],head link[rel="shortcut icon"],head link[rel="apple-touch-icon"]').remove();
   $('head').append('<link rel="icon" type="image/png" sizes="32x32" href="/art/brand/icon-32.png"><link rel="icon" type="image/svg+xml" href="/art/brand/dearlicy.svg"><link rel="apple-touch-icon" sizes="180x180" href="/art/brand/apple-touch-icon.png">');
   $('script[src="https://cdn.cbd.int/qrcodejs@1.0.0/qrcode.min.js"]').attr('src','/vendor/qrcode.js');
@@ -154,5 +155,9 @@ const main=fs.readFileSync(dest('js/main.js'),'utf8');
 fs.writeFileSync(dest('js/main.js'),main
   .replace('anzhiyu.musicToggle();\n              break;','if (GLOBAL_CONFIG.navMusic) anzhiyu.musicToggle();\n              break;'));
 const utils=fs.readFileSync(dest('js/utils.js'),'utf8');
-fs.writeFileSync(dest('js/utils.js'),utils.replace('document.getElementById("loading-box").classList.add("loaded");','document.getElementById("loading-box")?.classList.add("loaded");'));
+// PJAX can reach the homepage before its on-demand Swiper script has loaded.
+fs.writeFileSync(dest('js/utils.js'),utils
+ .replace('document.getElementById("loading-box").classList.add("loaded");','document.getElementById("loading-box")?.classList.add("loaded");')
+ .replace('let essay_bar_swiper = new Swiper(".essay_bar_swiper_container", {',
+  'const essay = document.querySelector(".essay_bar_swiper_container");\n      if (!essay || essay.swiper || typeof window.Swiper !== "function") return;\n      let essay_bar_swiper = new window.Swiper(essay, {'));
 fs.writeFileSync(dest('.nojekyll'),'');
