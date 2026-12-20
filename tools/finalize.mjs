@@ -9,6 +9,7 @@ import {renderAbout,renderCircle} from './personal-pages.mjs';
 import {renderFriendLinks} from './friend-links-style.mjs';
 import {refreshGithubProfile} from './refresh-github-profile.mjs';
 import {renderProjectProfile,renderProjectArticle} from './project-profile.mjs';
+import {categoryCatalog,renderCategoryPages} from './category-pages.mjs';
 import {configureComments,configureCommentSearch} from './comment-provider.mjs';
 const out='public',dest=(p)=>path.join(out,p),copy=(src,p)=>{fs.mkdirSync(path.dirname(dest(p)),{recursive:true});fs.copyFileSync(src,dest(p));};
 // The theme also ships a legacy favicon.ico; serve our brand at both compatibility URLs.
@@ -52,13 +53,14 @@ if(!sample&&!fs.existsSync(dest('atom.xml'))){
 <feed xmlns="http://www.w3.org/2005/Atom"><title>李初一</title><id>https://dearlicy.github.io/</id><link href="https://dearlicy.github.io/"/><link rel="self" href="https://dearlicy.github.io/atom.xml"/><updated>2026-12-20T00:00:00Z</updated><author><name>李初一</name></author></feed>
 `);
 }
+const catalog=categoryCatalog(fs.readFileSync(dest('categories/index.html'),'utf8'));
 const pinnedGithub=JSON.parse(fs.readFileSync('source/_data/github-profile.json','utf8'));
 const freshGithub=process.env.GITHUB_ACTIONS==='true'?await refreshGithubProfile():null;
 const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
 const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
 const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
 const friendPosts=await loadFriendPosts();
-const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','reward-console.js','grok-palette.css','a11y.css','project-pages.css'].map(name=>{
+const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','reward-console.js','grok-palette.css','a11y.css','project-pages.css','category-pages.css'].map(name=>{
  const version=createHash('sha256').update(fs.readFileSync(dest('assets/'+name))).digest('hex').slice(0,12);
  return [name,'/assets/'+name+'?v='+version];
 }));
@@ -143,6 +145,8 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
    }
    $('#randomPost_button,#nav [title*="随机"],#rightMenu a[onclick*="toRandomPost"]').remove();
   }
+  $('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets['category-pages.css']}));
+  renderCategoryPages($,file,catalog);
   // Configured home topics are available when they have real posts.
   $('a[href^="/categories/"]').each((_,el)=>{
     const link=$(el), value=link.attr('href');

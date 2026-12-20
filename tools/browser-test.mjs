@@ -316,7 +316,24 @@ try{
 
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
   assert.equal(overflow,false,name+' About has no horizontal overflow');
+  await page.goto(origin+'/categories/');
+  const categoryCards=page.locator('.category-cover-card');
+  assert((await categoryCards.count())>=3);
+  const tech=categoryCards.filter({has:page.getByRole('heading',{name:'技术教程',exact:true})});
+  const expectedCount=await tech.locator('.category-count').innerText();
+  await tech.click();
+  await page.locator('.category-hero h1').waitFor({state:'visible'});
+  assert.equal(await page.locator('.category-hero h1').innerText(),'技术教程');
+  assert.equal(await page.locator('.category-hero .category-count').innerText(),expectedCount);
+  assert(await page.locator('.category-hero .category-art').evaluate(e=>e.naturalWidth>0||!e.complete));
+  await page.getByRole('link',{name:'← 全部分类'}).click();
+  await page.locator('.category-cover-grid').waitFor({state:'visible'});
+  await categoryCards.filter({has:page.getByRole('heading',{name:'AI相关',exact:true})}).click();
+  await page.locator('.category-hero h1').waitFor({state:'visible'});
+  assert.equal(await page.locator('.category-hero h1').innerText(),'AI相关');
+  if((await page.locator('.category-hero .category-count').innerText())==='0 篇文章')assert(await page.locator('.site-collection-empty').isVisible());
   await page.goto(origin+'/tags/');if(empty)assert((await page.locator('.site-collection-empty').innerText()).includes('暂无标签'));
+  assert.equal(await page.locator('.category-cover-grid,.category-hero').count(),0);
   await page.goto(origin+'/comments/');
   const wrap=page.locator('#giscus-wrap');await wrap.scrollIntoViewIfNeeded();
   await page.frameLocator('iframe.giscus-frame').locator('#messages').waitFor();

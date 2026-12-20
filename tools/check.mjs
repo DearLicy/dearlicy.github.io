@@ -25,6 +25,18 @@ if(file==='posts/grok-bot-icon-tutorial/index.html'){
 
 assert.equal($('link[rel="icon"][type="image/svg+xml"][href="/art/brand/dearlicy.svg"]').length,1,file+' favicon');
 assert.equal($('link[rel="apple-touch-icon"]').length,1,file+' touch icon');
+if(file==='categories/index.html'){
+ assert.equal($('.category-cover-grid .category-cover-card').length>=3,true);
+ assert.equal($('.category-cover-grid .category-art').length,3);
+ assert.equal($('.category-cover-grid .category-count').length,$('.category-cover-grid .category-cover-card').length);
+}
+if(/^categories\/(技术教程|项目推荐|AI相关)\/index\.html$/.test(file)){
+ assert.equal($('.category-hero h1').text(),file.split('/')[1]);
+ assert.match($('.category-hero .category-count').text(),/^\d+ 篇文章$/);
+ assert.equal($('.category-hero .category-art').length,1);
+}
+if(file.startsWith('tags/'))assert.equal($('.category-cover-grid,.category-hero').length,0,'tag cloud keeps its native view');
+
 if(file==='projects/index.html'){
  assert.equal($('#page.project-index-page').length,1,'only the project index is frameless');
  assert.equal($('#article-container .project-showcase > .project-owner').length,1);
