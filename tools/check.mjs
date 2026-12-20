@@ -25,6 +25,18 @@ if(file==='posts/grok-bot-icon-tutorial/index.html'){
 
 assert.equal($('link[rel="icon"][type="image/svg+xml"][href="/art/brand/dearlicy.svg"]').length,1,file+' favicon');
 assert.equal($('link[rel="apple-touch-icon"]').length,1,file+' touch icon');
+if(file==='projects/index.html'){
+ const cards=$('#article-container .project-card');
+ assert.deepEqual(cards.toArray().map(el=>$(el).attr('href')),['/projects/dramora/','/projects/jmora/']);
+ assert.equal(cards.find('img[src$="-editorial.webp"]').length,2);
+ assert.equal(cards.find('.project-tags').length,2);
+}
+if(/^projects\/(?:dramora|jmora)\/index\.html$/.test(file)){
+ const content=$('#article-container');
+ assert.equal(content.find('.project-detail-hero img[src$="-editorial.webp"]').length,1);
+ for(const label of ['用起来有什么不同','实现逻辑','技术栈','项目入口'])assert(content.find('h2').toArray().some(el=>$(el).text().includes(label)),file+' '+label);
+}
+
 const canSupport=file==='about/index.html'||file.startsWith('posts/');
 assert.equal($('.site-support').length,canSupport?1:0,file+' support appears only on authorized pages');
 assert.deepEqual($('img[src^="/art/support/"]').map((_,el)=>$(el).attr('src')).get(),['/art/support/wechat.png','/art/support/alipay.png'],file+' only contains the two owner-provided payment images');

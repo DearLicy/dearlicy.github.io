@@ -1,0 +1,24 @@
+/* Project cards use the same surface, border and typography as AnZhiYu. */
+#article-container .project-showcase,
+#article-container .project-detail-hero {--project-radius:20px;--project-canvas:var(--anzhiyu-card-bg);--project-edge:var(--anzhiyu-card-border)}
+#article-container .project-eyebrow {margin:0;color:var(--anzhiyu-secondtext);font-size:.79rem;font-weight:750;letter-spacing:.12em;line-height:1.5}
+#article-container .project-lead {margin:.4rem 0 0;font-size:clamp(1rem,1.3vw,1.2rem);line-height:1.75;color:var(--anzhiyu-fontcolor);max-width:58ch}
+#article-container .project-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:22px}
+#article-container .project-card {display:flex;flex-direction:column;min-width:0;overflow:hidden;margin:0;padding:0;border:1px solid var(--project-edge);border-radius:var(--project-radius);background:var(--project-canvas);color:var(--anzhiyu-fontcolor);text-decoration:none;line-height:1.65;transition:transform .2s,border-color .2s,box-shadow .2s}
+#article-container .project-card:focus-visible {outline:3px solid var(--anzhiyu-fontcolor);outline-offset:3px}
+#article-container .project-card:hover {border-color:var(--anzhiyu-fontcolor);text-decoration:none}
+@media(hover:hover){#article-container .project-card:hover {transform:translateY(-3px);box-shadow:var(--anzhiyu-shadow-border)}}
+#article-container .project-poster {display:block;width:100%;height:auto;aspect-ratio:16 / 9;object-fit:contain;margin:0;border-radius:0;background:#100d14;pointer-events:none}
+#article-container .project-card-body {display:flex;flex-direction:column;align-items:flex-start;flex:1;padding:clamp(15px,2vw,25px);gap:8px;min-width:0}
+#article-container .project-card-body h2 {margin:0;padding:0;font-size:clamp(1.25rem,2vw,1.7rem);line-height:1.25;overflow-wrap:anywhere}
+#article-container .project-card-body h2::before {content:none}
+#article-container .project-card-body>p:not(.project-eyebrow) {margin:0;color:var(--anzhiyu-secondtext);line-height:1.65}
+#article-container .project-tags {display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:5px 0 11px;line-height:1.5}
+#article-container .project-tags li {margin:0;padding:4px 10px;background:var(--project-canvas);border:1px solid var(--project-edge);border-radius:20px;color:var(--anzhiyu-fontcolor);font-size:.79rem}
+#article-container .project-tags li::before,#article-container .project-tags li::marker {content:none!important;display:none!important}
+#article-container .project-cta {display:inline-flex;align-items:center;gap:.55em;margin-top:auto;padding:7px 12px;border-radius:12px;background:var(--anzhiyu-main);color:var(--anzhiyu-white);font-size:.9rem;font-weight:700}
+#article-container .project-detail-hero {overflow:hidden;border:1px solid var(--project-edge);border-radius:var(--project-radius);max-width:880px;margin:0 auto 26px;background:var(--project-canvas)}
+#article-container .project-detail-summary {padding:clamp(15px,2.4vw,28px)}
+#article-container .project-detail-summary .project-tags {margin-bottom:0;margin-top:13px}
+@media(max-width:675px){#article-container .project-cards {grid-template-columns:1fr;gap:15px;margin-top:16px}}
+@media(prefers-reduced-motion:reduce){#article-container .project-card {transition:none}#article-container .project-card:hover {transform:none}}

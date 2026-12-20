@@ -57,7 +57,7 @@ const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
 const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
 const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
 const friendPosts=await loadFriendPosts();
-const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','reward-console.js','grok-palette.css','a11y.css'].map(name=>{
+const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','reward-console.js','grok-palette.css','a11y.css','project-pages.css'].map(name=>{
  const version=createHash('sha256').update(fs.readFileSync(dest('assets/'+name))).digest('hex').slice(0,12);
  return [name,'/assets/'+name+'?v='+version];
 }));
@@ -86,6 +86,14 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   $('head').append('<link rel="stylesheet" href="/assets/profile-card.css"><link rel="stylesheet" href="/assets/empty-state.css"><link rel="stylesheet" href="/assets/friend-circle.css"><script defer src="/assets/friend-circle.js"></script>'); 
   $('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets['friend-links-native.css']}), $('<script>').attr({defer:'',src:friendAssets['friend-links-native.js']}));
   for(const name of ['about-profile.css','site-support.css'])$('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets[name]}));
+  // Keep project styles available when the visitor arrives through PJAX.
+  $('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets['project-pages.css']}));
+  // There are at most two visible project covers. Load them directly, including after PJAX.
+  if(file.startsWith('projects/'))$('#article-container .project-poster[data-lazy-src]').each((_,el)=>{
+    const img=$(el);img.attr('src',img.attr('data-lazy-src')).addClass('nolazyload').removeAttr('data-lazy-src onerror');
+  });
+
+
   if(file==='about/index.html')renderAbout($,{...profile,name:profileName,bio:profileBio,hasBlogGuide:fs.existsSync(dest('posts/building-this-blog/index.html'))});
   renderArticleSupport($,file);
   retainRewardConsole($);
