@@ -17,7 +17,7 @@
   const setActive=(s)=>{for(const slide of s.slides)slide.inert=!slide.classList.contains('swiper-slide-active');};
   function start(){
     if(!home.isConnected||cleanup||typeof window.Swiper!=='function')return;
-    swiper=new Swiper(deck,{loop:true,speed:reduced.matches?0:380,effect:'fade',fadeEffect:{crossFade:true},allowTouchMove:true,
+    swiper=new Swiper(deck,{loop:true,speed:reduced.matches?0:380,effect:'fade',fadeEffect:{crossFade:true},allowTouchMove:true,a11y:{enabled:false},
       autoplay:{delay:5500,disableOnInteraction:false},on:{init(){this.el.querySelectorAll('.swiper-slide-duplicate[id]').forEach(x=>x.removeAttribute('id'));setActive(this);},slideChangeTransitionEnd(){setActive(this);}}});
     home.dataset.carousel='ready';play();
   }

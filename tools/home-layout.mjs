@@ -27,15 +27,17 @@ const rail=$('<div id="topPostGroup" role="region" aria-label="推荐文章" tab
 for(const card of panel.children('.recent-post-item').toArray()) rail.append($(card).removeAttr('onclick'));
 panel.prepend(rail);
 cover.find('.banner-button-group').remove(); // Keep all controls outside the project link.
-// These art-only posters are composed for the HTML caption and the carousel's crop.
+// The visible headlines are typeset into the artwork; retain the same copy as the accessible link name.
 const poster='/art/project-posters/';
 const coverImg=cover.find('img');
-coverImg.attr({src:poster+'dramora.webp',alt:'',fetchpriority:'high',decoding:'async',width:1440,height:640}).removeAttr('data-lazy-src');
-cover.removeAttr('style').addClass('swiper-slide');
-const second=cover.clone().removeAttr('id').attr('href','/projects/jmora/');
+coverImg.attr({src:poster+'dramora-editorial.webp',alt:'',fetchpriority:'high',decoding:'async',width:1440,height:810}).removeAttr('data-lazy-src');
+cover.removeAttr('style').addClass('swiper-slide project-editorial').attr('aria-label','果幕 Dramora：黄果短剧第三方客户端，基于 Flutter 的竖屏短剧体验');
+cover.find('.todayCard-tips').text('黄果短剧第三方客户端');
+cover.find('.todayCard-info').attr('aria-hidden','true');
+const second=cover.clone().removeAttr('id').attr({href:'/projects/jmora/','aria-label':'JMora：禁漫天堂第三方客户端，手机与桌面自适应漫画阅读'});
 second.find('.todayCard-title').text('JMora');
-second.find('.todayCard-tips').text('项目推荐 · 阅读客户端');
-second.find('img').attr({src:poster+'jmora.webp',alt:''}).removeAttr('data-lazy-src fetchpriority');
+second.find('.todayCard-tips').text('禁漫天堂第三方客户端');
+second.find('img').attr({src:poster+'jmora-editorial.webp',alt:''}).removeAttr('data-lazy-src fetchpriority');
 const deck=$('<div id="home-project-deck" class="swiper-container" role="region" aria-label="项目精选"><div class="swiper-wrapper"></div></div>');
 deck.children().append(cover,second);panel.append(deck);
 panel.attr('data-mode','cover');
