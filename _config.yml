@@ -34,6 +34,7 @@
   "skip_render": [
     "art/**/*",
     "assets/**/*",
+    "lab/grokbot/index.html",
     "robots.txt"
   ],
   "math": {

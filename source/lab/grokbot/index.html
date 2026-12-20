@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-CN" color-scheme="light dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grok Bot 交互实验室</title>
+<style>
+:root{color-scheme:light dark;--base:#f4f1eb;--paper:#fffdf8;--ink:#1d2024;--muted:#525968;--line:#d7d0c3;--violet:#5032a7;--soft:#eee8ff;--field:#f2eee5;--demo-a:#d1c6f2;--demo-b:#f2c6a2;--figure:#22202a;--ghost:#fff;--warning:#7b2c13;--hull:#cc4b28;--outline:#5840a3}
+@media(prefers-color-scheme:dark){:root{--base:#17181c;--paper:#202126;--ink:#f2edf8;--muted:#bdb8c5;--line:#45424d;--violet:#d3bfff;--soft:#322951;--field:#292831;--demo-a:#aa93d8;--demo-b:#deb492;--figure:#24212a;--ghost:#fff;--warning:#ffd0ae;--hull:#ff8a5d;--outline:#cbb8ff}}
+*,*::before,*::after{box-sizing:border-box}html,body{margin:0}body{background:var(--base);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1152px;margin:auto;padding:clamp(14px,3vw,31px)}
+header{display:grid;gap:4px;margin-bottom:16px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,5vw,40px);letter-spacing:-.035em;font-weight:850}h2{font-size:clamp(17px,2.7vw,23px);line-height:1.2}h3{font-size:14px}
+.kicker{font-size:11px;letter-spacing:.18em;font-weight:750;color:var(--violet)}.sub,.muted{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+button,select{color:var(--ink);font:inherit;font-size:13px;font-weight:660;border:1px solid var(--line);background:var(--paper);border-radius:9px;min-height:39px;padding:6px 11px;cursor:pointer}
+button:hover,select:hover{border-color:var(--violet)}button[aria-selected=true],button[aria-pressed=true]{color:var(--violet);border-color:var(--violet);background:var(--soft)}
+:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+.workbench{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(230px,1fr);gap:15px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:clamp(10px,2vw,17px);min-width:0}
+.stack{display:grid;gap:10px}.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+figure{min-width:0;margin:0}figure svg{display:block;width:100%;height:auto;border-radius:12px;background:var(--field);aspect-ratio:1;overflow:hidden}
+figcaption{font-size:clamp(11px,2vw,13px);font-weight:720;padding-top:5px}
+.dot{display:inline-block;width:.6em;height:.6em;margin-right:.24em;border-radius:50%;background:var(--violet)}.dot.paper{background:var(--hull)}
+legend{font-weight:770;font-size:15px;padding:0}fieldset{border:0;margin:0;padding:0;min-inline-size:0}button:disabled{opacity:.55;cursor:not-allowed}
+label.row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;color:var(--ink);font-weight:650;font-size:13px}
+output{color:var(--violet);font-variant-numeric:tabular-nums;font-size:12px}
+input[type=range]{width:100%;margin:0;height:23px;grid-column:1/-1;cursor:ew-resize;accent-color:var(--violet)}
+.actions{display:flex;flex-wrap:wrap;gap:5px}fieldset+fieldset,.actions.after,.rule-top{border-top:1px solid var(--line);padding-top:9px}
+.data{display:grid;grid-template-columns:1fr 1fr;gap:7px}.data>div{background:var(--field);border-radius:9px;padding:6px 8px}
+.data b{font-variant-numeric:tabular-nums;display:block;font-size:16px;color:var(--violet)}
+.data span{font-size:11px;color:var(--muted)}.notice{min-height:1.35em;color:var(--warning);font-size:12px}
+code{font:12px ui-monospace,monospace}.body-fill{fill:var(--figure)}.pupil-white{fill:var(--ghost)}
+.dragpad{cursor:grab;touch-action:none}.dragpad:active{cursor:grabbing}
+.shape-path{fill:var(--soft);stroke:var(--outline);stroke-width:2}.hull-path{fill:var(--soft);stroke:var(--hull);stroke-width:3}
+.markers{fill:var(--outline);pointer-events:none}
+[hidden]{display:none!important}
+@media(max-width:715px){.workbench{grid-template-columns:minmax(0,1fr);gap:9px}.figures svg{max-height:clamp(120px,51vw,250px)}}
+@media(max-width:400px){button,select{padding-inline:8px}main{padding:10px}.actions button{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">DEARLICY · 可操作的技术笔记</p>
+<h1>Grok Bot 交互实验室</h1>
+<p class="sub">手动拆开头部姿态、眨眼和轮廓算法。代码与动画均独立实现，不包含原版程序或动画数据。</p>
+</header>
+<nav class="tabs" role="tablist" aria-label="实验选择">
+<button id="tab-eyes" type="button" role="tab" aria-selected="true" aria-controls="eyes">眼睛怎么绕到球后</button>
+<button id="tab-shapes" type="button" role="tab" aria-selected="false" aria-controls="shapes" tabindex="-1">凹口为什么会消失</button>
+</nav>
+<noscript><p class="card">离线也可运行，交互需要开启当前浏览器的 JavaScript。</p></noscript>
+<section id="eyes" role="tabpanel" aria-labelledby="tab-eyes" class="workbench">
+<div class="card stack">
+ <h2>同一个姿态，两种画法</h2>
+ <p class="muted">拖动左侧小球，也可使用右侧滑杆。转头到 70° 左右，留意远侧眼睛的变化。</p>
+ <div class="figures">
+ <figure><svg id="sphere" viewBox="0 0 240 240" role="img" aria-label="球面挖孔：眼睛随姿态投影，背面的部分被遮挡" class="dragpad">
+ <defs><pattern id="sphere-back" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)" width="48" height="48"><rect width="48" height="48" fill="var(--demo-a)"/><rect width="24" height="48" fill="var(--demo-b)"/></pattern><mask id="holes" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><rect width="240" height="240" fill="#fff"/><path id="hole-l" fill="#000"/><path id="hole-r" fill="#000"/></mask></defs>
+ <rect width="240" height="240" fill="url(#sphere-back)"/><circle id="sphere-body" cx="120" cy="120" r="84" class="body-fill" mask="url(#holes)"/></svg>
+ <figcaption><span class="dot"></span>球面挖孔 · 会遮挡</figcaption></figure>
+ <figure><svg viewBox="0 0 240 240" role="img" aria-label="平面贴眼：等大小白眼移动，超出身体也不会遮挡">
+ <defs><pattern id="plane-back" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)" width="48" height="48"><rect width="48" height="48" fill="var(--demo-a)"/><rect width="24" height="48" fill="var(--demo-b)"/></pattern></defs>
+ <rect width="240" height="240" fill="url(#plane-back)"/><circle cx="120" cy="120" r="84" class="body-fill"/><path id="flat-l" class="pupil-white"/><path id="flat-r" class="pupil-white"/></svg>
+ <figcaption><span class="dot paper"></span>平面贴眼 · 不遮挡</figcaption></figure>
+ </div>
+ <div class="data">
+   <div><span>左眼投影宽度</span><b id="width-l">—</b></div>
+   <div><span>右眼投影宽度</span><b id="width-r">—</b></div>
+ </div>
+ <p class="muted">数值是图中的 SVG 单位，不是物理长度。彩纹是背景：能透出纹理的眼睛才是真挖孔。</p>
+</div>
+<div class="card stack">
+ <fieldset class="stack">
+ <legend>01 / 手动姿态</legend>
+ <label class="row" for="yaw">左右转头 <output id="yaw-val" for="yaw"></output><input id="yaw" type="range" min="-100" max="100" value="32"></label>
+ <label class="row" for="pitch">抬头 / 低头 <output id="pitch-val" for="pitch"></output><input id="pitch" type="range" min="-65" max="65" value="-5"></label>
+ <label class="row" for="roll">侧倾 <output id="roll-val" for="roll"></output><input id="roll" type="range" min="-45" max="45" value="5"></label>
+ </fieldset>
+ <fieldset class="stack">
+ <legend>02 / 动画时间轴</legend>
+ <label class="row" for="timeline">待机片段 <output id="time-val" for="timeline"></output><input id="timeline" type="range" min="0" max="300" step="1" value="0"></label>
+ <div class="actions">
+   <button id="play" type="button" aria-pressed="false">播放待机</button>
+   <button id="back" type="button">前一帧</button>
+   <button id="next" type="button">后一帧</button>
+   <button id="blink" type="button">眨一次眼</button>
+ </div>
+ <p class="muted" id="motion-note">时间轴 5 秒、60 帧/秒。拖动即暂停，方向键也能逐帧。</p>
+ </fieldset>
+ <div class="actions after">
+   <button id="export-eyes" type="button">下载当前 SVG</button>
+   <button id="reset-eyes" type="button">复位</button>
+ </div>
+ <p class="notice" id="eyes-note" role="status"></p>
+</div>
+</section>
+<section id="shapes" role="tabpanel" aria-labelledby="tab-shapes" class="workbench" hidden>
+<div class="card stack">
+ <h2>同一组采样点，两种轮廓</h2>
+ <p class="muted">左边保留凹口，右边像套了一圈橡皮筋，凹进去的点不会落在外边界上。</p>
+ <div class="figures">
+ <figure><svg viewBox="0 0 240 240" role="img" aria-label="保留采样点顺序的原轮廓"><path id="original-outline" class="shape-path"/><g id="points-a" class="markers"></g></svg><figcaption><span class="dot"></span>原轮廓 · 保留顺序</figcaption></figure>
+ <figure><svg viewBox="0 0 240 240" role="img" aria-label="凸包包络，凹处被填平"><path id="hull-guide" fill="none" stroke="var(--muted)" stroke-opacity=".6" stroke-dasharray="5 3"/><path id="hull-outline" class="hull-path" fill-opacity=".4"/><g id="points-b" class="markers"></g></svg><figcaption><span class="dot paper"></span>凸包 · 忽略内部点</figcaption></figure>
+ </div>
+ <div class="data">
+  <div><span>凸包多出来的面积</span><b id="area-loss">—</b></div>
+  <div><span>留在凸包边缘的点</span><b id="retained">—</b></div>
+ </div>
+</div>
+<div class="card stack">
+ <fieldset class="stack">
+ <legend>03 / 轮廓参数</legend>
+ <label class="row" for="kind">形状 <select id="kind"><option value="flower">花瓣（五峰）</option><option value="star">星形（五角）</option><option value="notch">带凹口的标记</option><option value="ellipse">椭圆对照（凸形）</option></select></label>
+ <label class="row" for="depth">凹口深度 <output id="depth-val" for="depth"></output><input id="depth" type="range" min="0" max="65" value="46"></label>
+ <label class="row" for="samples">采样数量 <output id="samples-val" for="samples"></output><input id="samples" type="range" min="24" max="120" step="6" value="60"></label>
+ <label class="row" for="dots">显示采样点 <input id="dots" type="checkbox" checked></label>
+ <p class="muted">试试把深度拖到 0，再切换到椭圆：凸形对照的面积差为 0%。</p>
+ </fieldset>
+ <div class="actions after">
+   <button id="export-shapes" type="button">下载轮廓对照</button>
+   <button id="reset-shapes" type="button">复位</button>
+ </div>
+ <p class="notice" id="shapes-note" role="status"></p>
+</div>
+</section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const linear=(a,b,t)=>a+(b-a)*t;
+const TAU=2*Math.PI,D=Math.PI/180,C=120,R=84,MAX=300;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const axes=['yaw','pitch','roll'];
+const defaults={yaw:32,pitch:-5,roll:5};
+let pose={...defaults,lid:1},frame=0,raf=0,then=0,single=false,blinkTime=0,playing=false,current='eyes',drag=null;
+const controls=Object.fromEntries(axes.map(axis=>[axis,el(axis)]));
+const round=x=>Math.round(x*100)/100;
+const length3=([x,y,z])=>Math.hypot(x,y,z);
+const unit=v=>{const n=length3(v);return v.map(x=>x/n);};
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const pt=(x,y)=>round(x)+' '+round(y);
+const smooth=t=>t*t*(3-2*t);
+const rot=({yaw,pitch,roll})=>{
+ const sy=Math.sin(yaw*D),cy=Math.cos(yaw*D),sx=Math.sin(pitch*D),cx=Math.cos(pitch*D),sz=Math.sin(roll*D),cz=Math.cos(roll*D);
+ return ([x,y,z])=>{
+  const a=cy*x+sy*z,b=cy*z-sy*x,j=cx*y-sx*b;
+  return [cz*a-sz*j,sz*a+cz*j,sx*y+cx*b];
+ };
+};
+const angular=(az,el)=>[Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)];
+const eye=(side,lid)=>{
+ const az=side*.282,elev=.195;
+ const p=angular(az,elev),u=[Math.cos(az),0,-Math.sin(az)],v=[-Math.sin(az)*Math.sin(elev),Math.cos(elev),-Math.cos(az)*Math.sin(elev)];
+ const samples=[];
+ for(let i=0;i<64;i++){
+  const t=TAU*i/64,ex=Math.cos(t)*.112,ey=Math.sin(t)*.238*lid,angle=.30;
+  const x=Math.cos(angle)*ex-Math.sin(angle)*ey,y=Math.sin(angle)*ex+Math.cos(angle)*ey;
+  samples.push(unit(p.map((val,j)=>val+x*u[j]+y*v[j])));
+ }
+ return samples;
+};
+const horizon=(a,b)=>{
+ const t=a[2]/(a[2]-b[2]);return unit([linear(a[0],b[0],t),linear(a[1],b[1],t),0]);
+};
+const projected=p=>[C+R*p[0],C-R*p[1]];
+const pair=p=>pt(...projected(p));
+function eyeOnSphere(side,view){
+ const src=eye(side,view.lid).map(rot(view));
+ const first=src.findIndex(p=>p[2]>=0);
+ if(first<0)return {d:'',w:0};
+ const sample=[src[first]];let d='M'+pair(src[first]),exit=null;
+ for(let i=1;i<=src.length;i++){
+  const a=src[(first+i-1)%src.length],b=src[(first+i)%src.length];
+  if(a[2]>=0&&b[2]>=0){d+='L'+pair(b);sample.push(b);}
+  else if(a[2]>=0){exit=horizon(a,b);d+='L'+pair(exit);sample.push(exit);}
+  else if(b[2]>=0){
+   const enter=horizon(a,b),at=p=>Math.atan2(-p[1],p[0]);
+   const delta=(at(enter)-at(exit)+3*Math.PI)%TAU-Math.PI;
+   d+='A'+R+' '+R+' 0 0 '+(delta>=0?1:0)+' '+pair(enter)+'L'+pair(b);
+   sample.push(enter,b);
+  }
+ }
+ const xs=sample.map(p=>p[0]);
+ return {d:d+'Z',w:R*(Math.max(...xs)-Math.min(...xs))};
+}
+function closed(poly){return poly.length?'M'+poly.map(p=>pt(...p)).join('L')+'Z':'';}
+function flatEye(side,view){
+ const v={...view,yaw:0,pitch:0},flat=eye(side,view.lid).map(rot(v));
+ return closed(flat.map(([x,y])=>[C+R*x+view.yaw*.82,C-R*y+view.pitch*.65]));
+}
+function drawEyes(){
+ let left=eyeOnSphere(-1,pose),right=eyeOnSphere(1,pose);
+ el('hole-l').setAttribute('d',left.d);el('hole-r').setAttribute('d',right.d);
+ el('flat-l').setAttribute('d',flatEye(-1,pose));el('flat-r').setAttribute('d',flatEye(1,pose));
+ el('width-l').textContent=left.w?left.w.toFixed(1):'已遮挡';
+ el('width-r').textContent=right.w?right.w.toFixed(1):'已遮挡';
+ for(const axis of axes){controls[axis].value=Math.round(pose[axis]);el(axis+'-val').value=Math.round(pose[axis])+'°';}
+ el('time-val').value=(frame/60).toFixed(2)+' 秒 · 帧 '+frame;
+ el('timeline').value=frame;
+}
+const keyframes=[
+ [0,32,-5,5],[36,32,-5,5],[77,10,-13,-6],[112,6,-15,-8],[162,-36,4,8],
+ [190,-39,8,10],[232,-14,3,4],[268,32,-5,5],[300,32,-5,5]
+];
+function lids(t,events){
+ let amount=1;
+ for(const start of events){const dt=t-start;
+  if(dt>=0&&dt<7)amount=Math.min(amount,linear(1,.10,smooth(dt/7)));
+  else if(dt>=7&&dt<=16)amount=Math.min(amount,linear(.10,1,smooth((dt-7)/9)));
+ }
+ return amount;
+}
+function goFrame(actual){
+ frame=clamp(Math.round(actual),0,MAX);
+ const i=Math.max(1,keyframes.findIndex(row=>row[0]>=frame));
+ const a=keyframes[i-1],b=keyframes[i],t=smooth((frame-a[0])/(b[0]-a[0]));
+ pose={yaw:linear(a[1],b[1],t),pitch:linear(a[2],b[2],t),roll:linear(a[3],b[3],t),lid:lids(frame,[72,177,195])};
+ drawEyes();
+}
+function stop(){
+ if(raf)cancelAnimationFrame(raf);
+ if(single){pose.lid=1;drawEyes();}
+ raf=0; then=0; playing=false; single=false;
+ el('play').textContent='播放待机';el('play').setAttribute('aria-pressed','false');
+}
+let originFrame=0;
+function tick(now){
+ if(!then)then=now;
+ const passed=(now-then)*.06;
+ if(single){
+  pose.lid=lids(passed,[0]);drawEyes();
+  if(passed>=16){stop();return;}
+ }else if(playing)goFrame((originFrame+passed)%MAX);
+ if(playing||single)raf=requestAnimationFrame(tick);
+}
+function resetEyes(){stop();frame=0;pose={...defaults,lid:1};el('eyes-note').textContent='';drawEyes();}
+for(const axis of axes)controls[axis].addEventListener('input',()=>{
+ const v=Number(controls[axis].value);
+ stop();pose[axis]=v;pose.lid=1;drawEyes();
+});
+el('timeline').addEventListener('input',e=>{const to=Number(e.target.value);stop();goFrame(to);});
+el('back').addEventListener('click',()=>{stop();goFrame(frame-1);});
+el('next').addEventListener('click',()=>{stop();goFrame(frame+1);});
+el('reset-eyes').addEventListener('click',resetEyes);
+el('play').addEventListener('click',()=>{
+ if(playing||reduced.matches){stop();return;}
+ stop();playing=true;originFrame=frame;el('play').textContent='暂停待机';el('play').setAttribute('aria-pressed','true');raf=requestAnimationFrame(tick);
+});
+el('blink').addEventListener('click',()=>{
+ stop();
+ if(reduced.matches){pose.lid=pose.lid>.5?.10:1;drawEyes();return;}
+ single=true;raf=requestAnimationFrame(tick);
+});
+const dragpad=el('sphere');
+dragpad.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ stop();pose.lid=1;dragpad.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:pose.yaw,pitch:pose.pitch};
+});
+dragpad.addEventListener('pointermove',e=>{
+ if(drag?.id!==e.pointerId)return;
+ const speed=140/(dragpad.getBoundingClientRect().width||240);
+ pose.yaw=clamp(drag.yaw+(e.clientX-drag.x)*speed,-100,100);
+ pose.pitch=clamp(drag.pitch+(e.clientY-drag.y)*speed,-65,65);
+ drawEyes();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])dragpad.addEventListener(event,()=>{drag=null;});
+function syncMotion(){
+ if(reduced.matches)stop();
+ el('play').disabled=reduced.matches;
+ el('motion-note').textContent=reduced.matches?'减少动态已开启。时间轴仍可逐帧；「眨一次眼」在睁、闭之间手动切换。':'时间轴 5 秒、60 帧/秒。拖动即暂停，方向键也能逐帧。';
+}
+reduced.addEventListener('change',syncMotion);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+if('IntersectionObserver' in window)new IntersectionObserver(entries=>{if(!entries.some(entry=>entry.isIntersecting))stop();}).observe(dragpad);
+function choose(name,update){
+ current=name;
+ stop();
+ for(const x of ['eyes','shapes']){el(x).hidden=x!==name;el('tab-'+x).setAttribute('aria-selected',String(x===name));el('tab-'+x).tabIndex=x===name?0:-1;}
+ if(update)try{history.replaceState(null,'','#'+name);}catch{/* Opaque iframe sandbox. */}
+ if(name==='eyes')drawEyes();else drawShapes();
+}
+for(const name of ['eyes','shapes']){
+ const tab=el('tab-'+name);
+ tab.addEventListener('click',()=>choose(name,true));
+ tab.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
+  const pick=e.key==='Home'?'eyes':e.key==='End'?'shapes':name==='eyes'?'shapes':'eyes';
+  choose(pick,true);el('tab-'+pick).focus();
+ });
+}
+addEventListener('hashchange',()=>choose(location.hash==='#shapes'?'shapes':'eyes',false));
+const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+const circle=(angle,r)=>[C+Math.cos(angle)*r,C+Math.sin(angle)*r];
+function sampleEdges(vertices,count){
+ const sizes=vertices.map((p,i)=>Math.hypot(p[0]-vertices[(i+1)%vertices.length][0],p[1]-vertices[(i+1)%vertices.length][1]));
+ const total=sizes.reduce((x,y)=>x+y,0);
+ const units=sizes.map(s=>s/total*(count-sizes.length)),q=units.map(x=>1+Math.floor(x));
+ const order=units.map((u,i)=>i).sort((i,j)=>(units[j]%1)-(units[i]%1));
+ for(let i=0,left=count-q.reduce((x,y)=>x+y,0);i<left;i++)q[order[i]]++;
+ return vertices.flatMap((a,i)=>{
+  const b=vertices[(i+1)%vertices.length];
+  return Array.from({length:q[i]},(_,j)=>[linear(a[0],b[0],j/q[i]),linear(a[1],b[1],j/q[i])]);
+ });
+}
+function verticesFor(kind,n,depth){
+ if(kind==='ellipse')return Array.from({length:n},(_,i)=>[C+89*Math.cos(TAU*i/n),C+70*Math.sin(TAU*i/n)]);
+ if(kind==='notch')return sampleEdges([[36,58],[204,58],[204,184],[158,184],[120,184-1.65*depth],[82,184],[36,184]],n);
+ if(kind==='star')return sampleEdges(Array.from({length:10},(_,i)=>circle(-Math.PI/2+i*TAU/10,89-(i%2)*depth)),n);
+ return Array.from({length:n},(_,i)=>{
+  const t=-Math.PI/2+TAU*i/n;return circle(t,89-depth*(1-Math.cos(5*(t+Math.PI/2)))*.5);
+ });
+}
+function hull(points){
+ const order=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const half=list=>{const stack=[];for(const p of list){
+  while(stack.length>1&&cross(stack.at(-2),stack.at(-1),p)<=1e-8)stack.pop();
+  stack.push(p);
+ }stack.pop();return stack;};
+ return half(order).concat(half(order.reverse()));
+}
+function area(vertices){
+ return Math.abs(vertices.reduce((acc,[x,y],i)=>{
+  const p=vertices[(i+1)%vertices.length];return acc+x*p[1]-y*p[0];
+ },0))/2;
+}
+let currentShape=null;
+function drawShapes(){
+ const n=Number(el('samples').value),kind=el('kind').value,depth=kind==='ellipse'?0:Number(el('depth').value);
+ const original=verticesFor(kind,n,depth),envelope=hull(original),olda=area(original);
+ const added=olda?(area(envelope)-olda)/olda*100:0;
+ const originalD=closed(original),hullD=closed(envelope);
+ el('original-outline').setAttribute('d',originalD);el('hull-outline').setAttribute('d',hullD);el('hull-guide').setAttribute('d',originalD);
+ const show=el('dots').checked;
+ for(const [id,points] of [['points-a',original],['points-b',envelope]]){
+  const target=el(id);target.replaceChildren();
+  if(show)for(const [x,y] of points){
+   const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+   dot.setAttribute('cx',round(x));dot.setAttribute('cy',round(y));dot.setAttribute('r',n>72?'1.4':'2.1');
+   target.append(dot);
+  }
+ }
+ el('area-loss').textContent=Math.max(0,added).toFixed(1)+'%';
+ const boundary=original.filter(p=>envelope.some((a,i)=>{
+  const b=envelope[(i+1)%envelope.length],ab=[b[0]-a[0],b[1]-a[1]],ap=[p[0]-a[0],p[1]-a[1]],v=dot(ap,ab);
+  return Math.abs(cross(a,b,p))<1e-6&&v>=-1e-6&&v<=dot(ab,ab)+1e-6;
+ })).length;
+ el('retained').textContent=boundary+' / '+n;
+ el('depth').disabled=kind==='ellipse';el('depth-val').value=kind==='ellipse'?'0 · 凸形':depth+' 单位';el('samples-val').value=n+' 点';
+ currentShape={originalD,hullD,kind};
+}
+for(const id of ['kind','depth','samples','dots'])el(id).addEventListener('input',drawShapes);
+el('reset-shapes').addEventListener('click',()=>{el('kind').value='flower';el('depth').value=46;el('samples').value=60;el('dots').checked=true;el('shapes-note').textContent='';drawShapes();});
+function save(svg,name,status){
+ try{
+  const file=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(file),a=document.createElement('a');
+  a.href=url;a.download=name;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  el(status).textContent='已发出下载请求。';
+ }catch{el(status).textContent='当前嵌入环境禁止下载，请独立打开实验页后再试。';}
+}
+el('export-eyes').addEventListener('click',()=>{
+ const a=eyeOnSphere(-1,pose).d,b=eyeOnSphere(1,pose).d;
+ save('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><title>球面眼睛 · 当前帧</title><defs><mask id="eye-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240"><rect width="240" height="240" fill="white"/><path d="'+a+'" fill="black"/><path d="'+b+'" fill="black"/></mask></defs><circle cx="120" cy="120" r="84" fill="#24212a" mask="url(#eye-cut)"/></svg>','dearlicy-spherical-eye.svg','eyes-note');
+});
+el('export-shapes').addEventListener('click',()=>{
+ const {originalD,hullD}=currentShape;
+ save('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240"><title>原轮廓与凸包对照</title><path d="'+originalD+'" fill="#e6dbff" stroke="#5840a3" stroke-width="2"/><g transform="translate(240)"><path d="'+hullD+'" fill="#f5dbc8" stroke="#ac3819" stroke-width="2"/><path d="'+originalD+'" fill="none" stroke="#5840a3" stroke-dasharray="5 3"/></g></svg>','dearlicy-contour-hull.svg','shapes-note');
+});
+syncMotion();
+choose(location.hash==='#shapes'?'shapes':'eyes',false);
+</script>
+</body>
+</html>
