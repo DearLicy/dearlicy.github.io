@@ -10,7 +10,10 @@ if($('#content-inner').length&&!$('#recent-posts,#post').length){
  assert($('#content-inner').hasClass('hide-aside'),file+' uses the theme full-width layout');
 }
 if(file==='link/index.html'){
- assert.equal($('#flink-banners .banner-button[href*="template=friend-link.yml"]').length,1);
+ assert.equal($('#flink-banners .banner-button[href="#friend-apply"]').length,1);
+ assert.equal($('#friend-apply a[href*="template=friend-link.yml"]').length,1);
+ assert.equal($('#friend-apply form[data-friend-apply] input[type=url]').length,1);
+ assert.equal($('#friend-list .cf-friends-lost-contact').length,1);
  assert.equal($('#flink-banners .dear-friend-row').length,2);
  assert.equal($('#friend-list .telescopic-site-card-group').length,1);
  assert.equal($('#friend-list img[src*="thum.io"],#friend-list img[data-lazy-src*="thum.io"]').length,0);
@@ -81,3 +84,11 @@ assert.equal(parseFriendFeed(rss,sampleMeta).length,1);
 const atom='<feed><entry><title>World</title><link rel="alternate" href="/new/" /><updated>2026-12-20T00:00:00Z</updated></entry></feed>';
 assert.equal(parseFriendFeed(atom,sampleMeta)[0].url,'https://friend.example/new/');
 assert.deepEqual(parseFriendFeed('<!DOCTYPE feed>'+atom,sampleMeta),[]);
+
+const {partition}=await import('./friend-link-status.cjs').then(m=>m.default);
+const groups=[{flink_style:'anzhiyu',link_list:[{link:'https://example.com/'},{link:'https://another.example.com/'}]}];
+const reviewed=partition(groups,['https://example.com']);
+assert.equal(reviewed[0].link_list.length,1);
+assert.equal(reviewed[1].lost_contact,true);
+assert.equal(reviewed[1].link_list[0].link,'https://example.com/');
+assert.throws(()=>partition(groups,['https://absent.example.com/']));

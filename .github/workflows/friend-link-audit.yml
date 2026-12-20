@@ -1,0 +1,37 @@
+name: 友链失联巡检
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * 3'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/friend-link-audit.yml'
+      - 'tools/friends/audit.py'
+      - 'source/_data/link.yml'
+      - 'source/_data/friend-link-status.json'
+permissions:
+  contents: read
+concurrency:
+  group: friend-link-audit
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify offline fixtures
+        run: python3 -m unittest discover -s tools/friends -p 'test_audit.py' -v
+      - name: Check only listed links without GitHub credentials
+        run: python3 tools/friends/audit.py
+      - name: Keep the review report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: friend-link-audit
+          path: friend-audit.json
+          if-no-files-found: error
+          retention-days: 30

@@ -22,3 +22,25 @@
 #article-container #flink-banners a.dear-friend-orb {border:1px solid var(--anzhiyu-card-border)!important;text-decoration:none}
 #article-container #flink-banners a.dear-friend-orb:hover {border-color:var(--anzhiyu-theme)!important}
 #article-container .dear-friend-fishing #random-post a {text-decoration:none;margin-inline-start:4px}
+#friend-apply {scroll-margin-top:85px}
+.friend-apply {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(245px,1fr);gap:clamp(16px,3vw,36px);align-items:start;margin:23px 0 14px;padding:clamp(16px,3vw,32px);border-radius:12px;border:var(--style-border);background:var(--anzhiyu-card-bg);box-shadow:var(--anzhiyu-shadow-border)}
+#article-container .friend-apply :is(p,h2,h3){margin:3px 0 10px;padding:0;line-height:1.55}
+#article-container .friend-apply h2::before,#article-container .friend-apply h3::before{display:none}
+.friend-apply-kicker {color:var(--anzhiyu-secondtext);font-weight:650;font-size:.85rem}
+.friend-apply-fields label {display:block;font-weight:700;margin-bottom:5px}
+.friend-apply-fields input {min-width:0;flex:1;padding:10px 13px;font:inherit;color:var(--anzhiyu-fontcolor);background:var(--anzhiyu-secondbg);border:1px solid var(--anzhiyu-card-border);border-radius:12px}
+.friend-apply-fields input[aria-invalid=true]{outline:2px solid var(--anzhiyu-red,#df514c)}
+.friend-apply-fields button {border:0;border-radius:12px;padding:9px 15px;cursor:pointer;background:var(--anzhiyu-theme);color:#fff;font:inherit;font-weight:650;white-space:nowrap}
+.friend-apply-row {display:flex;gap:10px}
+#article-container #friend-apply-help,#article-container #friend-apply-feedback {font-size:.85rem;color:var(--anzhiyu-secondtext);margin:6px 0}
+#friend-apply-feedback:empty{display:none}
+.friend-site-info{padding:15px;border-radius:12px;background:var(--anzhiyu-secondbg)}
+#article-container .friend-site-info img {float:right;width:56px;height:56px;margin:0 0 10px 10px;border-radius:50%}
+.friend-site-info dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0;line-height:1.55}
+.friend-site-info dd{margin:0;overflow-wrap:anywhere}
+.friend-site-info dt{color:var(--anzhiyu-secondtext)}
+.friend-application-notes {display:grid;gap:10px;margin:15px 0}
+.friend-application-notes details {padding:9px 15px;border-radius:12px;border:var(--style-border);background:var(--anzhiyu-card-bg)}
+.friend-application-notes summary {font-weight:650;cursor:pointer}
+@media(max-width:768px){.friend-apply{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.friend-apply-row{flex-wrap:wrap}.friend-apply-row input{flex-basis:100%}}

@@ -77,6 +77,22 @@ try{
   await page.getByRole('link',{name:'全部友链',exact:true}).click();
   assert(await page.locator('#friend-list').isVisible());
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  const friendForm=page.locator('#friend-apply form');
+  assert(await friendForm.isVisible(),name+' supports preparing a friend-link application in the site');
+  const friendInput=friendForm.locator('input');
+  await friendInput.fill('http://example.com/');
+  await friendForm.getByRole('button',{name:'去 GitHub 确认'}).click();
+  assert((await friendForm.locator('[role="status"]').innerText()).includes('公开的 HTTPS'));
+  await page.route('https://github.com/DearLicy/dearlicy.github.io/issues/new?**',r=>{
+    const args=new URL(r.request().url()).searchParams;
+    assert.equal(args.get('title'),'[友链] 网站申请');
+    assert.equal(args.get('body'),'### 网站地址\n\nhttps://example.com/blog/\n');
+    return r.fulfill({body:'<h1>Prefilled draft fixture</h1>',contentType:'text/html'});
+  });
+  await friendInput.fill('https://example.com/blog/');
+  await friendForm.getByRole('button',{name:'去 GitHub 确认'}).click();
+  await page.getByRole('heading',{name:'Prefilled draft fixture'}).waitFor();
+
   await page.goto(origin+'/fcircle/');assert(await page.getByRole('heading',{name:'最新文章订阅',exact:true}).isVisible());
   assert(await page.locator('#friend-circle-latest').isVisible());
   assert(await page.getByRole('heading',{name:'🎣 钓鱼'}).isVisible());

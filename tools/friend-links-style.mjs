@@ -1,16 +1,45 @@
+import fs from 'node:fs';
+import status from './friend-link-status.cjs';
+
+function renderLost($,list){
+ const readFile=name=>JSON.parse(fs.readFileSync('source/_data/'+name,'utf8'));
+ const lost=status.partition(readFile('link.yml'),readFile('friend-link-status.json')).at(-1);
+ const offline=new Set(lost.link_list.map(link=>status.normalize(link.link)));
+ const visible=list.find('.telescopic-site-card-group,.anzhiyu-flink-list,.flexcard-flink-list');
+ for(const html of visible.toArray()){
+  const group=$(html);
+  for(const card of group.children().toArray()){
+   const el=$(card),a=el.is('.cf-friends-link')?el:el.find('a.cf-friends-link').first();
+   if(a.length&&offline.has(status.normalize(a.attr('href'))))el.remove();
+  }
+  const title=group.prevAll('h2').first();
+  title.text(title.text().replace(/\(\d+\)\s*$/,'('+group.children().length+')'));
+ }
+ const section=$('<div>').addClass('friend-link-offline').attr('id','friend-link-offline');
+ section.append($('<h2>').text(lost.class_name+'('+lost.link_list.length+')'),$('<div>').addClass('flink-desc').text(lost.class_desc));
+ const cards=$('<div>').addClass('anzhiyu-flink-list cf-friends-lost-contact');
+ for(const link of lost.link_list){
+  const a=$('<a>').addClass('cf-friends-link').attr({href:link.link,title:link.name,target:'_blank',rel:'noopener noreferrer'});
+  if(link.avatar?.startsWith('/art/')) a.append($('<img>').addClass('cf-friends-avatar no-lightbox').attr({src:link.avatar,alt:''}));
+  a.append($('<div>').addClass('flink-item-info').append($('<div>').addClass('flink-item-name cf-friends-name-lost-contact').text(link.name)));
+  cards.append($('<div>').addClass('flink-list-item').append(a));
+ }
+ list.find('#friend-apply').before(section.append(cards));
+}
 // Extend the pinned theme's rendered markup, not its dependency files.
 export function renderFriendLinks($,posts) {
  const box=$('#flink-banners');
  const list=$('#article-container > .flink').attr('id','friend-list');
  if(box.length!==1 || list.length!==1)throw Error('Expected AnZhiYu native friend-links template');
  $('#page').addClass('site-friend-links');
+ renderLost($,list);
  const apply=list.find('a[href*="template=friend-link.yml"]');
  if(apply.length!==1)throw Error('Missing the approved repository Issue form');
- const circle=list.find('a.cf-friends-link').toArray().map(el=>{
+ const circle=list.find('a.cf-friends-link').toArray().filter(el=>!$(el).closest('.cf-friends-lost-contact').length).map(el=>{
   const a=$(el),img=a.find('img');
   return {url:a.attr('href'),img:img.attr('data-lazy-src')||img.attr('src'),name:a.attr('title')};
  }).filter(item=>item.url?.startsWith('https://')&&item.img?.startsWith('/art/'));
- if(!circle.length)throw Error('Missing the local friend-link artwork');
+
  const actions=box.find('.banner-button-group').empty();
  const icons={apply:'anzhiyu-icon-arrow-circle-right',random:'anzhiyu-icon-paper-plane1'};
  function action(href,kind,label){
@@ -18,10 +47,10 @@ export function renderFriendLinks($,posts) {
    $('<i>').addClass('anzhiyufont '+icons[kind]).attr('aria-hidden','true'),
    $('<span>').addClass('banner-button-text').text(label));
  }
- actions.append(action(circle[0].url,'random','随机访问').addClass('secondary').attr('data-dear-random-friend',''),
-                action(apply.attr('href'),'apply','申请友链'));
+ if(circle.length)actions.append(action(circle[0].url,'random','随机访问').addClass('secondary').attr('data-dear-random-friend',''));
+ actions.append(action('#friend-apply','apply','申请友链'));
  const wall=box.find('#skills-tags-group-all').empty().addClass('dear-friend-wall').attr('aria-hidden','true');
- for(let row=0;row<2;row++){
+ for(let row=0;circle.length&&row<2;row++){
   const strip=$('<div>').addClass('dear-friend-row'),half=$('<span>');
   for(let j=0;j<Math.max(11,Math.min(18,circle.length));j++){
    const item=circle[(j+row)%circle.length];
