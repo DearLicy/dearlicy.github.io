@@ -343,7 +343,13 @@ try{
  assert.equal(await inner.locator('#timeline').inputValue(),'1');
  const [exported]=await Promise.all([tutorial.waitForEvent('download'),inner.getByRole('button',{name:'下载当前 SVG'}).click()]);
  assert.match(exported.suggestedFilename(),/\.svg$/);
- await inner.getByRole('tab',{name:'凹口为什么会消失'}).click();
+ // The preceding browser download can move pointer focus on runner Chrome.
+ // Use the tab's native keyboard activation and check the panel actually switched.
+ const shapeTab=inner.getByRole('tab',{name:'凹口为什么会消失'});
+ await shapeTab.press('Enter');
+ await inner.getByRole('heading',{name:'同一组采样点，两种轮廓'}).waitFor({state:'visible'});
+ assert.equal(await shapeTab.getAttribute('aria-selected'),'true');
+ assert.equal(await inner.locator('#kind').inputValue(),'flower');
  assert(parseFloat(await inner.locator('#area-loss').textContent())>0);
  await inner.locator('#kind').selectOption('ellipse');
  assert.equal((await inner.locator('#area-loss').innerText()).trim(),'0.0%');
