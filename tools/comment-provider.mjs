@@ -89,6 +89,16 @@ export function configureComments($,file){
  for(const [a,b] of [[stock+'/client.js',worker+'/client.js'],[stock,worker],[hostedThemes.light,'light'],[hostedThemes.dark,'dark']]){
   code=replaceOnce(code,a,b);
  }
+ // Time-limited OAuth return proofs must be handed to the client on entry,
+ // even if the reader never scrolls far enough for the theme's lazy observer.
+ const lazy="if (true) anzhiyu.loadComment(document.getElementById('giscus-wrap'), loadGiscus)";
+ code=replaceOnce(code,lazy,`const oauthReturn = new URLSearchParams(location.hash.slice(1)).has('giscus_code');
+    if (oauthReturn) {
+      loadGiscus();
+      requestAnimationFrame(() => document.getElementById('post-comment')?.scrollIntoView({block:'start', behavior:'instant'}));
+    }
+    else anzhiyu.loadComment(document.getElementById('giscus-wrap'), loadGiscus)`);
+ code=replaceOnce(code,'    else loadGiscus()','');
  scripts.text(code);
  wrap.attr('data-discussion-provider','worker');
 }

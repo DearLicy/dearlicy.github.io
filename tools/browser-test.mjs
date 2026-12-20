@@ -83,6 +83,31 @@ await page.unroute(loader);await page.route(loader,r=>r.abort('failed'));await p
 const direct=page.locator('#post-comment .giscus-links a').first();await direct.waitFor();assert.ok((await direct.getAttribute('href')).startsWith('https://github.com/DearLicy/dearlicy.github.io/discussions'));
 assert(await page.locator('#article-container').isVisible());
 await page.goto(origin+'/projects/jmora/');assert(await page.getByRole('link',{name:'正式发布记录'}).getAttribute('href')==='https://github.com/DearLicy/JMora/releases');assert.deepEqual([...new Set(bad)],[],name+' console or resource failure');console.log(name,'OK: carousel, short notes, menu, theme cards, search, article, project, gallery, KaTeX, Mermaid and QR code');await page.close();}
+if (mode==='worker') {
+ // Hold back the theme's visibility callback for this widget: OAuth resumes even
+ // if an article leaves the comment box far below the viewport on return.
+ for(const viewport of [{width:1365,height:900},{width:390,height:844}]){
+  const page=await browser.newPage({viewport});
+  await page.addInitScript(()=>{
+   const observe=IntersectionObserver.prototype.observe;
+   IntersectionObserver.prototype.observe=function(target){
+    if(target.id==='giscus-wrap')return;
+    return observe.call(this,target);
+   };
+  });
+  await stubProvider(page,worker);
+  const article=origin+'/posts/publishing/';
+  await page.goto(article);
+  assert.equal(await page.locator('#giscus-wrap script[data-repo]').count(),0);
+  await page.route(worker+'/__contract_return',r=>r.fulfill({status:302,headers:{location:article+'#giscus_code=fixture-only'}}));
+  await page.goto(worker+'/__contract_return');
+  await page.frameLocator('#giscus-wrap iframe.giscus-frame').locator('#messages').waitFor();
+  assert.equal(await page.locator('#giscus-wrap script[data-repo]').count(),1);
+  assert.equal(await page.locator('#giscus-wrap iframe.giscus-frame').count(),1);
+  await page.close();
+ }
+ console.log('OAuth return mounts comments without a visibility callback on desktop and phone');
+}
 if (mode==='preview'){
  for(const [name,viewport] of [['desktop',{width:1365,height:900}],['mobile',{width:390,height:844}]]){
   const context=await browser.newContext({viewport});
