@@ -11,7 +11,17 @@ const variants=[
 
 export function renderHomeGrokBots($,banner){
  const marquee=banner.find('#skills-tags-group-all').addClass('grok-marquee').attr('aria-hidden','true');
- marquee.find('.tags-group-icon').each((i,el)=>{
+ const nativeRail=marquee.find('.tags-group-wrapper');
+ const sample=nativeRail.children('.tags-group-icon-pair').slice(0,3);
+ if(sample.length!==3)throw Error('Expected the three pairs of Grok Bot variants');
+ const angle=$('<div class="grok-marquee-angle">');
+ const rail=$('<div class="tags-group-wrapper">');
+ for(let cycle=0;cycle<4;cycle++){
+  const repeat=$('<div class="grok-marquee-cycle">');
+  repeat.append(sample.clone());rail.append(repeat);
+ }
+ marquee.empty().append(angle.append(rail));
+ rail.find('.tags-group-icon').each((i,el)=>{
   const [shape,ink,tile,outline]=variants[i%variants.length];
   const id='home-grok-eyes-'+i;
   const svg=$(footerBot.replaceAll('footer-grok-eye-holes',id)).filter('svg')

@@ -139,7 +139,16 @@
         const both=[lid,lid];both[eye]=lerp(lid,.06,Math.sin(w*Math.PI)**2);lid=both;
       }}
       const pose=poseAt(clip,t),smile=clip.smile&&t>=clip.smile[0]&&t<clip.smile[1];
-      for(const {mark,body,holes} of group.arts){mark.dataset.grokClip=clip.name;draw(body,holes,pose,lid,smile);}
+      const [first,...copies]=group.arts;
+      draw(first.body,first.holes,pose,lid,smile);
+      first.mark.dataset.grokClip=clip.name;
+      const matrix=first.body.getAttribute('transform');
+      const apertures=first.holes.map(eye=>eye.getAttribute('d'));
+      for(const {mark,body,holes} of copies){
+        mark.dataset.grokClip=clip.name;
+        body.setAttribute('transform',matrix);
+        holes.forEach((eye,i)=>eye.setAttribute('d',apertures[i]));
+      }
     };
     for(const group of groups.values())paint(group);
     let seen=false,frame=null,last=0;

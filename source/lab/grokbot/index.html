@@ -356,7 +356,7 @@ el('reset-shapes').addEventListener('click',()=>{el('kind').value='flower';el('d
 function save(svg,name,status){
  try{
   const file=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),url=URL.createObjectURL(file),a=document.createElement('a');
-  a.href=url;a.download=name;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  a.href=url;a.download=name;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   el(status).textContent='已发出下载请求。';
  }catch{el(status).textContent='当前嵌入环境禁止下载，请独立打开实验页后再试。';}
 }

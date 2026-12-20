@@ -146,21 +146,41 @@
  .dear-home .home-actions .native-more i{font-size:16px}
 }
 
-/* Restore the theme's slanted, seamless marquee; only its artwork changes. */
-.dear-home #random-banner .grok-marquee .tags-group-wrapper {animation-play-state:paused}
+/* Four equal cycles, moving one cycle per lap, cover the full rotated viewport. */
+.dear-home #random-banner #skills-tags-group-all.grok-marquee {
+  position:absolute;inset:0;width:auto;height:auto;overflow:hidden;transform:none;pointer-events:none;
+  --grok-cell:120px;--grok-gap:16px;
+}
+.dear-home #random-banner .grok-marquee-angle {
+  position:absolute;left:30%;top:53%;transform-origin:0 0;transform:rotate(-30deg);
+}
+.dear-home #random-banner .grok-marquee .tags-group-wrapper {
+  display:flex;width:max-content;margin:0;animation:grok-row-loop 21s linear infinite paused;
+}
 .dear-home #random-banner .grok-marquee[data-grok-motion=running] .tags-group-wrapper {animation-play-state:running}
+.dear-home #random-banner .grok-marquee-cycle {
+  display:flex;flex:none;gap:var(--grok-gap);padding-right:var(--grok-gap);
+}
+.dear-home #random-banner .grok-marquee .tags-group-icon-pair{margin:0;flex:none}
 .dear-home #random-banner .grok-marquee .tags-group-icon {
+  width:var(--grok-cell);height:var(--grok-cell);
   background:var(--grok-tile);box-shadow:0 7px 17px rgb(24 20 42 / .1);
+}
+.dear-home #random-banner .grok-marquee .tags-group-icon:nth-child(even) {
+  margin-top:var(--grok-gap);transform:translateX(-50%);
 }
 .dear-home #random-banner .grok-marquee-bot {display:block;width:76px;height:76px;transform:rotate(18deg);pointer-events:none}
 [data-theme=dark] .dear-home #random-banner .grok-marquee .tags-group-icon {background:color-mix(in srgb,var(--grok-tile) 85%,#3a364a)}
 .dear-home #random-banner:has(.grok-marquee)::before {
-  display:block;background:linear-gradient(90deg,var(--anzhiyu-card-bg) 25%,transparent 63%);
+  display:block;background:linear-gradient(90deg,var(--anzhiyu-card-bg) 24%,transparent 60%);
 }
+@keyframes grok-row-loop {from{transform:translateX(-25%)}to{transform:translateX(-50%)}}
+@media(min-width:993px) and (max-width:1200px){.dear-home #random-banner .grok-marquee-angle {top:57%;transform:rotate(-30deg) scale(.73)}}
 @media(max-width:992px){
- .dear-home #random-banner:has(.grok-marquee)::before {background:linear-gradient(90deg,var(--anzhiyu-card-bg) 36%,transparent 65%)}
+ .dear-home #random-banner .grok-marquee-angle {left:42%;top:64%;transform:rotate(-30deg) scale(.51)}
+ .dear-home #random-banner:has(.grok-marquee)::before {background:linear-gradient(90deg,var(--anzhiyu-card-bg) 34%,transparent 65%)}
 }
 @media(max-width:355px){.dear-home #random-banner .banners-title-big{font-size:22px}}
 @media(prefers-reduced-motion:reduce){
- .dear-home #random-banner .grok-marquee .tags-group-wrapper {animation:none!important}
+ .dear-home #random-banner .grok-marquee .tags-group-wrapper {animation:none!important;transform:translateX(-25%)}
 }

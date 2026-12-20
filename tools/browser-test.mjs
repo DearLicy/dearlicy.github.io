@@ -26,15 +26,36 @@ try{
    const b=svg.querySelector('.grokbot-body');
    return {variant:svg.dataset.grokVariant,outline:b.getAttribute('d')||'circle',color:b.getAttribute('fill'),id:svg.querySelector('mask').id,eyes:svg.querySelectorAll('.grokbot-eye').length};
   }));
-  assert.equal(designs.length,12);
+  assert.equal(designs.length,24);
   for(const k of ['variant','outline','color'])assert.equal(new Set(designs.map(x=>x[k])).size,6,k+' must be distinct');
-  assert.equal(new Set(designs.map(x=>x.id)).size,12,'no SVG mask IDs collide at the loop seam');
+  assert.equal(new Set(designs.map(x=>x.id)).size,24,'no SVG mask IDs collide at the loop seam');
   assert(designs.every(x=>x.eyes===2),'the marquee uses the footer’s two spherical eye holes');
   await marquee.scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>document.querySelector('.grok-marquee')?.dataset.grokMotion==='running');
   const rail=marquee.locator('.tags-group-wrapper');
-  assert.equal(await rail.evaluate(e=>getComputedStyle(e).animationName),'rowup');
+  assert.equal(await rail.evaluate(e=>getComputedStyle(e).animationName),'grok-row-loop');
   assert.equal(await rail.evaluate(e=>getComputedStyle(e).animationPlayState),'running');
+  const loop=await rail.evaluate(el=>{
+    const track=el.getAnimations()[0],duration=track.effect.getTiming().duration;
+    const original=track.currentTime;track.pause();
+    const box=el.closest('#random-banner').getBoundingClientRect();
+    const tiles=[...el.querySelectorAll('.grok-marquee-bot')];
+    const frame=phase=>{
+     track.currentTime=duration*phase;
+     return tiles.map(tile=>({rect:tile.getBoundingClientRect(),variant:tile.dataset.grokVariant})).filter(({rect:r})=>
+      Math.max(0,Math.min(box.right,r.right)-Math.max(box.left+box.width*.65,r.left))*
+      Math.max(0,Math.min(box.bottom,r.bottom)-Math.max(box.top,r.top))>r.width*r.height*.13
+     ).map(({rect:r,variant})=>({x:r.left,y:r.top,variant})).sort((a,b)=>a.x-b.x);
+    };
+    const minimum=Math.min(...Array.from({length:32},(_,i)=>frame(i/32).length));
+    const start=frame(0),end=frame(.99995);
+    track.currentTime=original;track.play();
+    return {minimum,start,end};
+  });
+  assert(loop.minimum>=1,'right side never runs out of icons within a lap');
+  assert.deepEqual(loop.start.map(x=>x.variant),loop.end.map(x=>x.variant),'same artwork before and after the seam');
+  assert(loop.start.every((a,i)=>Math.abs(a.x-loop.end[i].x)<.1&&Math.abs(a.y-loop.end[i].y)<.1),'no jump at the seam');
+
   await page.evaluate(()=>window.scrollTo(0,0));
   const posters='#home-project-deck .swiper-slide:not(.swiper-slide-duplicate) img';
   assert.deepEqual(await page.locator(posters).evaluateAll(els=>els.map(img=>[img.closest('a').getAttribute('href'), img.getAttribute('src'), img.closest('a').getAttribute('aria-label').split('，')[0]])),[
@@ -403,7 +424,7 @@ try{
  assert.equal(Number(await yaw.inputValue()),prev+1);
  await inner.getByRole('button',{name:'后一帧'}).click();
  assert.equal(await inner.locator('#timeline').inputValue(),'1');
- const [exported]=await Promise.all([tutorial.waitForEvent('download'),inner.getByRole('button',{name:'下载当前 SVG'}).click()]);
+ const [exported]=await Promise.all([tutorial.waitForEvent('download'),inner.getByRole('button',{name:'下载当前 SVG'}).press('Enter')]);
  assert.match(exported.suggestedFilename(),/\.svg$/);
  // The preceding browser download can move pointer focus on runner Chrome.
  // Use the tab's native keyboard activation and check the panel actually switched.
