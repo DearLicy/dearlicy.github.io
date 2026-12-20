@@ -1,0 +1,199 @@
+---
+title: 用 GitHub Pages 搭建安知鱼博客
+date: 2026-12-20 19:20:00
+sticky: 100
+top: true
+toc: true
+comments: true
+categories:
+  - 技术教程
+tags:
+  - Hexo
+  - 安知鱼
+  - GitHub Pages
+description: 从零搭建 Hexo 安知鱼博客：用 GitHub Actions 测试和发布，接入 GitHub Discussions 评论，再把友链申请做成可审核的自动化流程。
+cover: /art/blog-build/cover.jpg
+top_img: /art/blog-build/cover.jpg
+---
+
+这个站点没有单独的后台。我用 Markdown 写文章，Hexo 和安知鱼把它生成网页，GitHub Actions 跑完检查以后再部署到 GitHub Pages。评论和友链没有被塞进同一套后台：评论存到 GitHub Discussions，友链用 GitHub Issue 收申请、用 Git 提交记录审核结果。
+
+这篇从最小可用版本开始，逐步走到本站的实际做法。如果只想把博客跑起来，做完前两节就够；评论可以先用官方 giscus，友链也可以先用一个数据文件，不必一开始就上自动化。
+
+<!-- more -->
+
+## 一、先弄清每一层负责什么
+
+| 部分 | 本站用什么 | 它负责什么 |
+| --- | --- | --- |
+| 内容、配置 | GitHub 仓库 | 保存 Markdown、主题设置、图片、友链数据和工作流 |
+| 生成网页 | Hexo + 安知鱼（AnZhiYu） | 将文章、页面、分类、标签和导航渲染成静态文件 |
+| 测试与发布 | GitHub Actions + GitHub Pages | 构建 `public/`、检查链接和浏览器行为，测试通过后发布 |
+| 评论 | giscus 及其自托管改造 + GitHub Discussions | GitHub 登录；评论、回复和点赞保存在 GitHub |
+| 友链 | Issue 表单 + GitHub Actions + 安知鱼友链模板 | 收申请、读取站点资料、人工审核、随站发布 |
+
+Pages 只提供静态文件，不运行 Hexo 或 OAuth 服务。本站的网址一直是 `dearlicy.github.io`；评论需要的动态请求由单独的 Cloudflare Worker 处理。Worker 暂时不可用时，文章、站内搜索和已发布的友链仍能读；站内评论的读取和写入可能受影响，GitHub 自己的 Discussions 页面不依赖本站的 Worker。
+
+## 二、从仓库到上线
+
+### 1. 建立用户站点仓库，安装主题
+
+用自己的 GitHub 用户名创建公开仓库 `<用户名>.github.io`。这样部署到的是域名根目录 `https://<用户名>.github.io/`。如果建的是普通项目仓库，站点一般会在 `/<仓库名>/` 子路径，Hexo 的 `url`、`root` 和图片等绝对路径都要相应检查；不要直接照抄本站的根路径设置。
+
+如果从零开始，可以先用 [Hexo 初始化流程](https://hexo.io/zh-cn/docs/setup)装好基本站点，再安装主题和渲染器。以下是新站的最小起步命令（请在新目录执行，不要在现有站点里重复初始化）：
+
+```bash
+npx --yes hexo-cli init my-blog
+cd my-blog
+npm install
+npm install hexo-renderer-pug hexo-renderer-stylus
+npm install --save-exact 'https://codeload.github.com/anzhiyu-c/hexo-theme-anzhiyu/tar.gz/c0595c105794a008482cc28c8f4ca0126f4ded53'
+```
+
+把原配置的 `theme` 改为 `anzhiyu`，之后就可以用 `npx hexo clean && npx hexo generate` 生成 `public/`。主题单独的配置可以从安装包里的 `node_modules/hexo-theme-anzhiyu/_config.yml` 复制到项目根目录的 `_config.anzhiyu.yml` 再改。首次上线之前记得删掉初始化产生的示例文。
+
+本站从空仓库搭了 Hexo 项目，Node 版本记录在 [`.node-version`](https://github.com/DearLicy/dearlicy.github.io/blob/main/.node-version)，目前用 Node 24。安知鱼锁定在 [1.7.1](https://github.com/anzhiyu-c/hexo-theme-anzhiyu/releases/tag/1.7.1) 对应的提交，依赖版本记录在 `package-lock.json`。复用本站结构时，最省事的是在自己的仓库保留锁文件和构建脚本；不要直接改 `node_modules`，否则下一次 `npm ci` 会覆盖更改。本站仓库自定义脚本里有本人的账号、域名、项目链接和评论配置；如果整仓复用，应先替换这些绑定，再运行站点自己的测试，不要直接发布别人的资料。
+
+本站配置是 YAML 可以读取的 JSON 格式。下面用等价的简化 YAML 展示几项需要先改的字段：
+
+```yaml
+# _config.yml，示例
+title: 我的博客
+author: 我的昵称
+language: zh-CN
+timezone: Asia/Shanghai
+url: https://your-name.github.io
+root: /
+permalink: posts/:name/
+theme: anzhiyu
+```
+
+- **`_config.yml`**：管地址、语言、永久链接，以及搜索索引、归档和订阅。
+- **`_config.anzhiyu.yml`**：管导航、侧栏、首页推荐、评论入口和主题开关。各开关以锁定版本的[安知鱼主题文档](https://docs.anheyu.com/)为准。
+- **`source/_posts/`**：文章的 Markdown 源文件；**`source/art/`** 保存本地图片和封面。
+- **`source/_data/`**：友链、即刻短记等结构化数据；项目、关于和留言板是 `source/` 下的独立页面。
+
+本站的首页推荐和轮播、无文章时的空态、GitHub 个人资料页是项目自己的调整。主题主体仍是原版安知鱼，改造写在站点样式和构建脚本里，方便升级时逐项检查。
+
+### 2. 先在本地构建
+
+下面是**本站仓库**的命令。新建的 Hexo 项目如果还没有这些 npm scripts，先用上一节的 Hexo 原生命令构建；需要同样的检查，再按自己的站点调整仓库里的测试脚本。
+
+```bash
+npm ci
+npm run build
+npm run check
+npx playwright install chromium
+npm run test:browser
+```
+
+首次在 Linux 装浏览器时，如系统库缺失，按 Playwright 的提示补依赖。想直接查看最终静态产物，可在仓库根目录运行 `python3 -m http.server 8000 --directory public`，然后打开 `http://localhost:8000/`。本地预览和浏览器模拟测试适合检查布局与按钮，不等于在真实域名验证过 GitHub 登录和评论写入。
+
+### 3. 让 Actions 发布测试通过的产物
+
+到仓库的 **Settings → Pages → Build and deployment → Source**，选择 **GitHub Actions**。本站的 [`pages.yml`](https://github.com/DearLicy/dearlicy.github.io/blob/main/.github/workflows/pages.yml) 分成两个任务：
+
+1. **build**：检出源码、准备 Node、执行 `npm ci`、构建、静态检查，再跑 Chromium 的桌面和手机视口测试。仅 `main` 上符合部署条件的运行上传 `public/`。
+2. **deploy**：等待 build 通过，调用官方 Pages 动作发布构建产物。部署权限只给 deploy 任务。Pull Request 可以验证，但不会直接发布到正式站。
+
+仓库使用官方 Pages 上传和部署动作，不需要手动把生成目录推到另一个分支。运行变绿后再打开 Pages 地址，实际检查首页、文章链接和图片。以后更新通常只需要提交 Markdown、图片和配置。详细设置见 [GitHub Pages 官方指南](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
+
+### 4. 写文章、选封面、做置顶
+
+在 `source/_posts/` 下新建 Markdown 文件，用稳定、简短的英文文件名。本站的文章永久链接按文件名生成；发出后尽量不要随便重命名，因为链接和评论映射都能受影响。示例：
+
+```yaml
+---
+title: 我的第一篇文章
+date: 2026-12-20 19:00:00
+sticky: 100
+top: true
+categories:
+  - 技术教程
+tags:
+  - Hexo
+cover: /art/first-post.jpg
+description: 用一句话告诉读者这篇文章解决什么问题。
+---
+```
+
+在本站，`sticky` 用于排序，`top` 也能触发主题的置顶标记。同一篇要放到首页上方时可以同时写这两项；不置顶的文章可以省略。正文用 Markdown，封面和正文图片先放进仓库，随构建一起发布，不依赖临时图床链接。
+
+## 三、接入 GitHub 评论
+
+### 第一步：先用官方 giscus 把路径跑通
+
+1. 在一个**公开**仓库的 **Settings → General → Features** 启用 **Discussions**。建议为评论固定一个分类，例如 **Announcements**，避免评论线程和普通交流混在一起。
+2. 安装 [giscus GitHub App](https://github.com/apps/giscus)，选择 **Only select repositories**，只授权准备用来存评论的仓库。
+3. 打开 [giscus 官方配置页](https://giscus.app/zh-CN)，填 `用户名/仓库名`，选择你创建的分类，映射选**页面路径**，按需要启用严格匹配。配置页会给出仓库 ID 和分类 ID，直接使用生成的值，不要猜，也不必手抄别人的 ID。
+4. 把配置填入安知鱼的 `comments` / `giscus` 设置，其他评论供应商不要同时启用。安装 App 不代表访客已登录：访客可以读公开评论，要评论则使用自己的 GitHub 账号完成授权。博客只在文章和留言板加载评论。
+
+本站用相同的仓库、分类和路径规则区分不同页面。例如本篇是 `posts/building-this-blog/`，留言板是 `comments/`。无意中改了前缀、尾部斜杠或匹配策略，可能会让评论看起来像“消失”了，原讨论通常还在 GitHub。先核对旧 Discussion 对应的路径再迁移。
+
+![本站留言板公开截图：GitHub 登录入口与暂无评论状态](/art/blog-build/tut-comments.jpg)
+*图：本站公开访问时的安知鱼风格评论区。截图没有使用已登录账户。*
+
+### 第二步：本站为什么又做了自托管？
+
+官方 giscus 的评论区在独立 iframe 中，主题的普通 CSS 不能直接把内部的输入框、按钮和回复列表改成安知鱼的样式。如果能接受官方界面，保留官方 giscus 就好，**不需要 Worker 或自建服务**。
+
+本站为了统一界面，用 Cloudflare Workers 部署了改造过的 giscus。编辑框、表情选择、回复区和最早／最新排序都有站点自己的样式；点赞写回 GitHub 的点赞回应，评论数据没有搬家。用户在 GitHub 官方页面授权，站点没有独立的注册、密码或邮箱系统。读取文章不需要登录。
+
+想实现相同的部署结构，可以按下面顺序做：
+
+1. 先把托管版、仓库、分类和路径跑通，记下可回滚的配置。
+2. 再部署单独的评论服务，用自己的 GitHub App，只安装到评论仓库。按 [GitHub App 官方文档](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app) 设置授权回调，回调地址使用自己的服务地址，不使用本站地址；安装权限只给实际需要的范围。本方案使用 Discussions 所需权限和 GitHub App 必需的仓库元数据权限，不需要读邮箱。
+3. 把客户端密钥、私钥这类凭据放在 [Worker Secrets](https://developers.cloudflare.com/workers/configuration/secrets/) 中。静态配置可以放公开的仓库与分类标识，但**不要把任何密钥、令牌或授权截图提交到 Pages 仓库**。
+4. 先在隔离环境验证真实 GitHub 登录回跳、首次创建讨论、既有讨论、回复和退出；同时检查深色模式、移动浏览器，以及评论服务故障时文章是否仍能读。验收后把站点的 [`comments.config.json`](https://github.com/DearLicy/dearlicy.github.io/blob/main/comments.config.json) 切到 `worker` 再发布。要回滚可以改回 `hosted` 并重新构建，不必删 Discussions。
+   
+本站已启用 `worker`，但这一切换开关不是上游安知鱼的通用参数，是本站的集成代码提供的。静态仓库不等于完整的自托管服务源码；想用最少步骤复现评论，用上面的官方 giscus 路线即可。[本站评论集成说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/comment-provider.md)有三种模式和本地验证命令；文档里的 `hosted` 是默认起步方案，正式站使用的是仓库当前的 `worker` 配置。
+
+## 四、友人帐：从手动列表到审核自动化
+
+### 1. 先弄懂安知鱼按什么数据渲染
+
+友链本质上是 `source/_data/link.yml` 的数据。本站按组保存资料，主题在 [友人帐](/link/) 里渲染为卡片。可以手填，例如：
+
+```yaml
+- class_name: 朋友们
+  class_desc: 我关注的个人博客
+  flink_style: anzhiyu
+  link_list:
+    - name: 示例博客
+      link: https://example.com/
+      descr: 一句话介绍
+      avatar: /art/example-icon.png
+```
+
+这是主题能读懂的数据格式，不是本站机器人所用的序列化格式要求。本站的 `link.yml` 实际用 JSON 语法保存（也是合法 YAML），因为审核脚本会读写它。手动维护本站时应保持现有格式，或者让审批流程写入；示例中的本地图标也要换成真实文件。
+
+### 2. 本站的申请和审核怎样走
+
+1. 访客从[友人帐](/link/)点「申请友情链接」，进入 GitHub Issue 表单，只填想公开收录的 **HTTPS 首页**。不需要邮箱和其他个人资料。
+2. [友链 Actions](https://github.com/DearLicy/dearlicy.github.io/blob/main/.github/workflows/friend-links.yml) 读取站点标题、简介、关键词（TDK）和 favicon，再在**原 Issue**回一条待审预览。字段参考 [DearLicy/TDK](https://github.com/DearLicy/TDK)，自动化使用单独的受限抓取脚本，不用另部署 PHP 站点。抓取任务没有 GitHub 写凭据，并限制访问范围、体积和运行时间；图标生成本站保存的小 PNG，没有图标时用默认样式。
+3. 仓主核对域名与预览信息，确认后在同一 Issue 提交机器人给出的 `/friend-approve <摘要>`。核对通过才会更新友链数据和本地图片，并触发 Pages 的完整检查和部署。提交申请**不会**自动上架。
+4. 要修改或移除已有友链，可以在原申请下留言；维护者随后更新数据或撤销相应提交。单纯编辑网页上的显示不会改掉源码。
+
+![本站友人帐公开截图：友链卡片与交换友链入口](/art/blog-build/tut-links.jpg)
+*图：友人帐展示已发布的数据；申请和审核发生在 GitHub。*
+
+[朋友圈](/fcircle/)和友人帐不是一回事。友人帐是站点目录，朋友圈是订阅更新。本站朋友圈按安知鱼的「钓鱼／鱼塘」结构展示，构建脚本支持读取维护者明确加入的 RSS 或 Atom 源；**提交或批准友链不会自动订阅，该页目前还没有接入朋友的订阅源**。本站自己的文章订阅在 [`/atom.xml`](/atom.xml)，不等于朋友圈的数据源。
+
+## 五、发布前后，我会检查这些
+
+| 看到的问题 | 先检查这里 |
+| --- | --- |
+| Actions 成功但网站还是旧的 | 确认成功的是 **deploy** 任务，不只是 PR 的 **build**；核对 Pages 的发布来源和域名 |
+| 图片 404、首页正常但子页歪了 | 先看 `url`、`root` 和封面路径，确认图片也进了提交；项目站尤其要检查子路径 |
+| 文章已更新但评论像空的 | 对比原链接路径、末尾斜杠、Discussion 分类和映射方式，不要急着重建讨论 |
+| GitHub 授权后回到站点仍显示未登录 | 核对工作模式、正式服务回调地址、App 是否安装到正确仓库；用真实浏览器验证，不看模拟测试就下结论 |
+| 友链申请没显示在站上 | 看 Issue 是否已经有预览、是否经仓主审核，以及后续 Pages 部署有没有成功；审批前不会出现 |
+| 朋友圈没有动态 | 查是否已配置 RSS / Atom、源地址是否有效；不要把“友链已批准”当作“已经订阅” |
+
+此外，本站的[关于页](/about/)在构建时刷新公开 GitHub 头像、昵称、简介和公开计数，每周也有一次定时构建。GitHub 资料暂时取不到时，仍可以使用仓库里已有的快照。搜索、分类、标签、RSS 和页面本身都随静态产物一起发布，无需登录。
+
+如果现在就要动手，我建议按这个顺序：**先发出一个能正常阅读的页面，再接官方评论，最后给友链加审核**。每加一层都留一个能单独验证的入口，以后出问题才知道从哪里查。
+
+- [本站公开源码](https://github.com/DearLicy/dearlicy.github.io) · [实际部署记录](https://github.com/DearLicy/dearlicy.github.io/actions)
+- [Hexo 文档](https://hexo.io/zh-cn/docs/) · [安知鱼主题源码](https://github.com/anzhiyu-c/hexo-theme-anzhiyu)
+- [友链维护说明](https://github.com/DearLicy/dearlicy.github.io/blob/main/docs/friend-links.md) · [本站隐私与评论说明](/privacy/)
