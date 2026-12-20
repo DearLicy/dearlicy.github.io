@@ -1,5 +1,6 @@
 // Upstream remains unmodified. Only apply documented integration fixes to generated output.
 import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
+import {createHash} from 'node:crypto';
 import {emptyState} from './empty-state.mjs';
 import {loadFriendPosts} from './friend-feeds.mjs';
 import {renderAbout,renderCircle} from './personal-pages.mjs';
@@ -52,6 +53,10 @@ const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
 const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
 const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
 const friendPosts=await loadFriendPosts();
+const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js'].map(name=>{
+ const version=createHash('sha256').update(fs.readFileSync(dest('assets/'+name))).digest('hex').slice(0,12);
+ return [name,'/assets/'+name+'?v='+version];
+}));
 const recentCard=sample?load(fs.readFileSync(sample,'utf8'))('.card-recent-post').first().toString():'';
 for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.html'))){let html=fs.readFileSync(dest(file),'utf8');const $=load(html,{decodeEntities:false});
   $('meta[name=viewport]').attr('content','width=device-width, initial-scale=1');
@@ -69,7 +74,8 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   // GitHub bio is plain text, not trusted HTML. Keep one description instead of a second site slogan.
   const profileCard=$('.card-info');
   // Keep this in the head even when PJAX starts on a page without an author card.
-  $('head').append('<link rel="stylesheet" href="/assets/profile-card.css"><link rel="stylesheet" href="/assets/empty-state.css"><link rel="stylesheet" href="/assets/about-profile.css"><link rel="stylesheet" href="/assets/friend-circle.css"><script defer src="/assets/friend-circle.js"></script><link rel="stylesheet" href="/assets/friend-links-native.css"><script defer src="/assets/friend-links-native.js"></script>');
+  $('head').append('<link rel="stylesheet" href="/assets/profile-card.css"><link rel="stylesheet" href="/assets/empty-state.css"><link rel="stylesheet" href="/assets/about-profile.css"><link rel="stylesheet" href="/assets/friend-circle.css"><script defer src="/assets/friend-circle.js"></script>'); 
+  $('head').append($('<link>').attr({rel:'stylesheet',href:friendAssets['friend-links-native.css']}), $('<script>').attr({defer:'',src:friendAssets['friend-links-native.js']}));
   if(file==='about/index.html')renderAbout($,{...profile,name:profileName,bio:profileBio});
   if(file==='fcircle/index.html')renderCircle($,friendPosts);
   // Leave article and home sidebars native. Also covers synthesized taxonomy pages and future standalone pages.
