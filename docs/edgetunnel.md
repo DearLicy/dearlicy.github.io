@@ -83,14 +83,14 @@ npx wrangler pages deploy
 默认名称和地址：
 
 ```text
-dearlicy-edge-kit
-https://dearlicy-edge-kit.pages.dev
+dearlicy-edgetunnel
+https://dearlicy-edgetunnel.pages.dev
 ```
 
 `tools/finalize.mjs` 会把以下元信息注入所有生成页面的 `<head>`，供主题内工具页在直接访问和 PJAX 进入时定位 Pages API：
 
 ```html
-<meta name="edgetunnel-api" content="https://dearlicy-edge-kit.pages.dev">
+<meta name="edgetunnel-api" content="https://dearlicy-edgetunnel.pages.dev">
 ```
 
 修改 Pages 项目名称或绑定自定义域名后，要同步修改 `tools/finalize.mjs` 中的这个地址。Pages API 与评论 Worker 是两个独立部署，地址和凭据互不共用。

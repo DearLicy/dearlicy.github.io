@@ -56,19 +56,19 @@ npx wrangler pages deploy
 CI 或非交互环境可使用 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`，不要把凭据写入仓库。默认 Pages 项目名称：
 
 ```text
-dearlicy-edge-kit
+dearlicy-edgetunnel
 ```
 
 默认地址：
 
 ```text
-https://dearlicy-edge-kit.pages.dev
+https://dearlicy-edgetunnel.pages.dev
 ```
 
 `tools/finalize.mjs` 会把以下元信息注入每个生成页面的 `<head>`，供主题内工具页在直接访问和 PJAX 进入时定位 Pages API：
 
 ```html
-<meta name="edgetunnel-api" content="https://dearlicy-edge-kit.pages.dev">
+<meta name="edgetunnel-api" content="https://dearlicy-edgetunnel.pages.dev">
 ```
 
 如果更换 Pages 项目名称或绑定自定义域名，请同步修改 `tools/finalize.mjs` 中的该地址。

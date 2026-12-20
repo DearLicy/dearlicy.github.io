@@ -68,4 +68,4 @@ cd workers/edgetunnel
 npx wrangler pages deploy
 ```
 
-默认 API 地址为 `https://dearlicy-edge-kit.pages.dev`，由 `tools/finalize.mjs` 注入为生成页面的 `meta[name="edgetunnel-api"]`。GitHub Actions 会构建并测试 Pages 产物，但不会自动部署；上线需维护者使用自己的 Cloudflare 账号执行一次。
+默认 API 地址为 `https://dearlicy-edgetunnel.pages.dev`，由 `tools/finalize.mjs` 注入为生成页面的 `meta[name="edgetunnel-api"]`。GitHub Actions 会构建并测试 Pages 产物，但不会自动部署；上线需维护者使用自己的 Cloudflare 账号执行一次。

@@ -251,7 +251,7 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   // Keep the embedded launcher available when the visitor arrives through PJAX.
   $('head').append(
     $('<link>').attr({rel:'stylesheet',href:friendAssets['edgetunnel.css']}),
-    $('<meta>').attr({name:'edgetunnel-api',content:'https://dearlicy-edge-kit.pages.dev'}),
+    $('<meta>').attr({name:'edgetunnel-api',content:'https://dearlicy-edgetunnel.pages.dev'}),
     $('<script>').attr({defer:'',src:friendAssets['edgetunnel-qrcode.js']}),
     $('<script>').attr({defer:'',src:friendAssets['edgetunnel.js']})
   );

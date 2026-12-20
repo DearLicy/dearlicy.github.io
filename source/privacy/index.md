@@ -19,7 +19,7 @@ keywords: [隐私说明, GitHub Discussions, Cloudflare Workers, EdgeTunnel, Tok
 
 ## EdgeTunnel 节点部署工具
 
-工具页 `/lab/edgetunnel/` 是博客中的静态页面，随 Hexo 构建并由 GitHub Pages 提供。只有你主动打开该页面时，浏览器才会连接本站自托管的无状态 Cloudflare Pages API（`dearlicy-edge-kit.pages.dev`）检查接口状态；健康检查不携带 Token。工具页跟随博客亮暗主题，不单独保存主题偏好，也不保存 Token、UUID 或节点配置。
+工具页 `/lab/edgetunnel/` 是博客中的静态页面，随 Hexo 构建并由 GitHub Pages 提供。只有你主动打开该页面时，浏览器才会连接本站自托管的无状态 Cloudflare Pages API（`dearlicy-edgetunnel.pages.dev`）检查接口状态；健康检查不携带 Token。工具页跟随博客亮暗主题，不单独保存主题偏好，也不保存 Token、UUID 或节点配置。
 
 使用一键部署、恢复项目、热更新 KV 或绑定域名时，你粘贴的 Cloudflare API Token 仅保留在当前页面内存中，并随单次 HTTPS 请求发送给该 Pages API，再由它转发到 Cloudflare 官方 API。本站不会将 Token 写入 localStorage、sessionStorage、URL、KV、数据库或访问日志，也不会在错误信息中回显 Token。刷新页面、点击「重新开始」或「仅清除本页内存中的 Token」后，页面内存中的 Token 即被清空。部署完成后，请按页面提示前往 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 删除本次创建的一次性 Token；删除 Token 不会影响已部署节点继续运行。
 

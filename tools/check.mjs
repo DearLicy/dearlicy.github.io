@@ -58,7 +58,7 @@ assert($('meta[name=viewport]').length===1,file);
 if(file==='lab/edgetunnel/index.html'){
  assert.equal(pageTitle,'EdgeTunnel 节点部署 | DearLicy');
  assert.equal(canonical,'https://dearlicy.github.io/lab/edgetunnel/');
- assert.equal($('meta[name="edgetunnel-api"]').attr('content'),'https://dearlicy-edge-kit.pages.dev');
+ assert.equal($('meta[name="edgetunnel-api"]').attr('content'),'https://dearlicy-edgetunnel.pages.dev');
  assert.equal($('link[rel="stylesheet"][href^="/assets/edgetunnel.css"]').length,1,'launcher uses its local stylesheet');
  assert.deepEqual($('head script[src^="/assets/edgetunnel"]').toArray().map(el=>$(el).attr('src').split('?')[0]),['/assets/edgetunnel-qrcode.js','/assets/edgetunnel.js']);
  assert.equal($('script[src^="http"],iframe').length,0,'launcher loads no third-party scripts or frames');
@@ -130,7 +130,7 @@ if(file==='posts/grok-bot-icon-tutorial/index.html'){
 assert.equal($('link[rel="icon"][type="image/svg+xml"][href="/art/brand/dearlicy.svg"]').length,1,file+' favicon');
 assert.equal($('link[rel="apple-touch-icon"]').length,1,file+' touch icon');
 assert.equal($('head link[rel="stylesheet"][href^="/assets/edgetunnel.css"]').length,1,file+' keeps launcher styling available across PJAX');
-assert.equal($('head meta[name="edgetunnel-api"]').attr('content'),'https://dearlicy-edge-kit.pages.dev',file+' keeps launcher API available across PJAX');
+assert.equal($('head meta[name="edgetunnel-api"]').attr('content'),'https://dearlicy-edgetunnel.pages.dev',file+' keeps launcher API available across PJAX');
 if(file==='categories/index.html'){
  assert.equal($('.category-cover-grid .category-cover-card').length>=3,true);
  assert.equal($('.category-cover-grid .category-art').length,3);

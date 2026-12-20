@@ -224,7 +224,7 @@ node workers/edgetunnel/build-pages.mjs
 node --test workers/edgetunnel/test/worker.test.mjs
 ```
 
-GitHub Actions 会执行这些无凭据检查，但不会自动部署 API；维护者需要进入 `workers/edgetunnel/`，用自己的 Cloudflare 账号执行一次 `npx wrangler login` 和 `npx wrangler pages deploy`。默认地址 `https://dearlicy-edge-kit.pages.dev` 由 `tools/finalize.mjs` 注入生成页面的 `meta[name="edgetunnel-api"]`，改名或绑定自定义域名时要同步修改。
+GitHub Actions 会执行这些无凭据检查，但不会自动部署 API；维护者需要进入 `workers/edgetunnel/`，用自己的 Cloudflare 账号执行一次 `npx wrangler login` 和 `npx wrangler pages deploy`。默认地址 `https://dearlicy-edgetunnel.pages.dev` 由 `tools/finalize.mjs` 注入生成页面的 `meta[name="edgetunnel-api"]`，改名或绑定自定义域名时要同步修改。
 
 ## 六、TDK 与 llms.txt：让搜索和 AI 都能读懂站点
 

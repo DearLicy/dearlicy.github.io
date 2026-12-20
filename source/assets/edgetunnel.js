@@ -471,6 +471,38 @@
     return value;
   }
 
+  function buildProjectInspectionFromList(name, projects) {
+    const project = (Array.isArray(projects) ? projects : []).find(
+      (item) => String((item && item.name) || '').trim().toLowerCase() === name,
+    );
+    if (!project) {
+      return {
+        ok: true,
+        exists: false,
+        project_name: name,
+        is_managed: false,
+        managed_kind: null,
+        reason: 'not_found',
+        message: `未找到名为「${name}」的 Pages 项目，可以使用这个名称部署新节点。`,
+        compat: true,
+      };
+    }
+    const managed = Boolean(project.is_managed);
+    return {
+      ok: true,
+      exists: true,
+      project_name: name,
+      is_managed: managed,
+      managed_kind: project.managed_kind || (managed ? 'legacy' : null),
+      reason: managed ? 'managed' : 'not_managed',
+      project,
+      message: managed
+        ? '这是本工具创建的 EdgeTunnel 节点项目，可直接恢复订阅或继续更新部署。'
+        : '该项目已存在，但不是本工具创建的节点项目，本工具不会修改它。请换一个项目名。',
+      compat: true,
+    };
+  }
+
   async function inspectProjectName({ announce = true } = {}) {
     if (!isAlive()) return null;
     const input = $('projectNameInput');
@@ -496,11 +528,21 @@
     state.inspecting = true;
     if (announce) setMessage(status, 'msg-info', `正在检测项目「${name}」…`);
     try {
-      const data = await apiPost('/api/inspect-project', {
-        token: state.token,
-        account_id: state.accountId,
-        project_name: name,
-      }, 20000);
+      let data;
+      try {
+        data = await apiPost('/api/inspect-project', {
+          token: state.token,
+          account_id: state.accountId,
+          project_name: name,
+        }, 20000);
+      } catch (error) {
+        if (isCancelled(error) || !error || error.status !== 404) throw error;
+        const listed = await apiPost('/api/list-projects', {
+          token: state.token,
+          account_id: state.accountId,
+        }, 20000);
+        data = buildProjectInspectionFromList(name, listed.projects);
+      }
       if (!isAlive()) return null;
       state.inspectedProject = data;
       if (data.is_managed) {
