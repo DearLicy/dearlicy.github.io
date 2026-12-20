@@ -10,14 +10,23 @@ const fixture=[
 const members=approvedDestinations(fixture,['https://offline.example']);
 assert.deepEqual(members,[{name:'active',url:'https://active.example/'}]);
 for(const friends of [[],members]){
- const $=load('<html><head></head><body><div id="nav-right"></div><section id="friend-apply"><aside class="friend-site-info"><dl></dl></aside><form data-friend-apply></form></section><footer><div id="footer-wrap"></div><div id="footer-bar"></div></footer></body></html>');
+ const $=load('<html><head></head><body><div id="nav-right"></div><section id="friend-apply"><aside class="friend-site-info"><dl></dl></aside><form data-friend-apply></form></section><footer><div id="footer-wrap"><div id="footer_deal"><a class="deal_link" href="/archives/" title="文章归档"><i class="anzhiyufont anzhiyu-icon-box-archive"></i></a><img class="footer_mini_logo" src="/art/avatar.jpg"><a class="deal_link" href="https://github.com/DearLicy" title="GitHub"><i class="anzhiyufont anzhiyu-icon-github"></i></a></div></div><div id="footer-bar"></div></footer></body></html>');
  renderSiteNavigation($,'link/index.html',{name:'Test',friends});
- const ride=$('#dear-depart a');
+ const ride=$('#travellings_button a');
+ assert.equal(ride.find('i.anzhiyufont.anzhiyu-icon-train').length,1);
+ assert.equal(ride.find('svg,span').length,0);
  assert.equal(ride.attr('href'),'/link/');
  assert.deepEqual(JSON.parse(ride.attr('data-dear-depart')),friends.map(x=>x.url));
  assert.equal($('.dear-foot-friends a[href^="https:"]').length,friends.length);
  assert.equal($('.dear-foot a[href="/atom.xml"],.dear-foot a[href="/rss.xml"]').length,2);
  assert.equal($('.dear-foot [href="https://offline.example/"]').length,0);
+ assert.equal($('.dear-foot a[href="/llms.txt"]').text(),'LLMS.TXT');
+ assert.equal($('.dear-foot-brand').length,0);
+ const rail=$('#footer_deal').children();
+ assert.equal(rail.length,3);
+ assert.equal(rail.eq(1).attr('data-dear-top'),'');
+ assert.equal(rail.eq(1).find('img').attr('src'),'/art/avatar.jpg');
+ assert.equal(rail.eq(2).attr('href'),'https://github.com/DearLicy');
  assert.equal($('#friend-apply form[data-friend-apply]').length,1);
  assert($('#dear-exchange-yaml').text().includes('https://dearlicy.github.io/art/avatar.jpg'));
 }

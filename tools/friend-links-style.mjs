@@ -40,6 +40,9 @@ export function renderFriendLinks($,posts) {
   return {url:a.attr('href'),img:img.attr('data-lazy-src')||img.attr('src'),name:a.attr('title')};
  }).filter(item=>item.url?.startsWith('https://')&&item.img?.startsWith('/art/'));
 
+ if(!circle.length){
+  list.prepend('<section class="site-empty site-friend-empty" aria-label="友链空态"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><path d="M10 14l4-4m-6 7-1 1a3.6 3.6 0 0 1-5-5l4-4a3.6 3.6 0 0 1 5 0m2 6a3.6 3.6 0 0 0 5 0l4-4a3.6 3.6 0 0 0-5-5l-1 1" stroke-linecap="round"/></svg><h2>暂无友链</h2><p>站长审核通过的友链会出现在这里。</p><div class="site-empty-actions"><a href="#friend-apply">申请友链</a></div></section>');
+ }
  const actions=box.find('.banner-button-group').empty();
  const icons={apply:'anzhiyu-icon-arrow-circle-right',random:'anzhiyu-icon-paper-plane1'};
  function action(href,kind,label){

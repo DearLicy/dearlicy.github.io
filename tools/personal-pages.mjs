@@ -1,38 +1,34 @@
 import {supportPanel} from './site-support.mjs';
 import {emptyState} from './empty-state.mjs';
 const arrow='<i class="anzhiyufont anzhiyu-icon-arrow-circle-right" aria-hidden="true"></i>';
+function chargeTubes(color){
+ const strokes=['M1 77H234L307 24H790','M0 140H233L330 71H1028','M1 255H234L307 307H790','M0 305H233L330 375H1028','M0 198H236'];
+ return `<svg viewBox="0 0 1028 385" fill="none" aria-hidden="true"><g stroke="${color}" stroke-width="20">${strokes.map(d=>`<path d="${d}"/>`).join('')}</g><circle cx="790" cy="25" r="25" fill="${color}"/><circle cx="790" cy="308" r="25" fill="${color}"/><circle cx="790" cy="25" r="14" fill="white"/><circle cx="790" cy="308" r="14" fill="white"/></svg>`;
+}
 export function renderAbout($,profile){
- const page=$('#article-container');if(page.length!==1)throw Error('Missing About container');
- $('#page > h1').first().remove();
- page.html(`<section class="site-about" aria-labelledby="about-profile-name">
-  <header class="about-hero">
-   <div class="about-hero-copy">
-    <p class="about-kicker">你好，很高兴认识你</p><h1 id="about-profile-name"></h1>
-    <a class="about-handle" href="https://github.com/DearLicy">@DearLicy</a><p class="about-bio"></p>
-    <nav class="about-hero-actions" aria-label="关于页快捷入口"><a href="/projects/">看看我的项目</a><a href="#support-about">给博客充电</a></nav>
-   </div>
-   <div class="about-portrait"><img class="no-lightbox" src="/art/avatar.jpg" width="192" height="192" alt=""><span>DEARLICY · BLOG</span></div>
-  </header>
-  <div class="about-grid">
-   <section class="about-card about-intro"><p class="about-card-label">关于本站</p><h2>把过程写下来</h2>
-   <p>这里放做过的项目、踩过的坑和试过的 AI 工具。比起只分享截图，我更想留下能复现的步骤。</p>
-   <div class="about-projects"><a href="/archives/">读文章</a><a href="/essay/">看站点短记</a><a href="/link/">逛友人帐</a></div></section>
-   <section class="about-card about-stats-card"><p class="about-card-label">公开资料</p><h2>GitHub 足迹</h2><dl class="about-stats"></dl>
-   <p><a href="https://github.com/DearLicy">查看 GitHub 主页 ↗</a></p></section>
-   <section class="about-card about-project-card"><p class="about-card-label">项目现场</p><h2>最近在做</h2>
-    <div class="about-work"><a href="/projects/dramora/"><img src="/art/dramora-app.png" width="40" height="40" alt=""><span>果幕 · Dramora</span></a><a href="/projects/jmora/"><img src="/art/jmora-app.png" width="40" height="40" alt=""><span>JMora</span></a></div>
-   </section>
-   <section class="about-card about-stack"><p class="about-card-label">建站工具</p><h2>博客怎么搭的</h2><div class="about-projects"><span>Hexo</span><span>安知鱼</span><span>GitHub Pages</span></div><p><a href="${profile.hasBlogGuide ? '/posts/building-this-blog/' : '/archives/'}">${profile.hasBlogGuide ? '阅读建站教程' : '浏览文章'} ↗</a></p></section>
-  </div>
-  ${supportPanel('support-about','给博客充电','喜欢这份开源手记的话，欢迎请我喝杯咖啡。谢谢你读到这里。')}
- </section>`);
- page.find('#about-profile-name').text(profile.name);
- if(profile.bio)page.find('.about-bio').text(profile.bio);else page.find('.about-bio').remove();
+ const page=$('#about-page');
+ if(page.length!==1)throw Error('Expected the native AnZhiYu About template');
+ $('#page > .page-title').first().remove();
+ page.find('.author-img img').attr({alt:profile.name+' 的 GitHub 头像',src:'/art/avatar.jpg'});
+ page.find('.myInfoAndSayHello .inline-word').attr('id','about-profile-name').text(profile.name);
+ page.find('p.p.center.small').text(profile.bio||'项目、技术教程与 AI 笔记。');
+ const handle=$('<a>').attr({href:'https://github.com/DearLicy',rel:'me'}).addClass('native-about-github').text('@DearLicy');
+ page.find('p.p.center.small').after(handle);
+ page.find('.selfInfo .selfInfo-content').eq(1).text(profile.name);
+ const mapGroup=page.find('.mapAndInfo');
+ const stats=$('<section class="about-statistic author-content-item native-github-stats"><div class="card-content"><p class="author-content-item-tips">数据</p><h2 class="author-content-item-title">GitHub 足迹</h2><dl class="native-about-stats"></dl><a class="native-about-stat-link" href="https://github.com/DearLicy">在 GitHub 查看 ↗</a></div></section>');
  for(const [key,label] of [['public_repos','公开仓库'],['followers','关注者'],['following','正在关注']]){
   if(Number.isSafeInteger(profile[key])&&profile[key]>=0)
-   page.find('.about-stats').append($('<div>').append($('<dt>').text(label),$('<dd>').text(String(profile[key]))));
+   stats.find('dl').append($('<div>').append($('<dt>').text(label),$('<dd>').text(String(profile[key]))));
  }
- if(!page.find('.about-stats dt').length)page.find('.about-stats').remove();
+ if(stats.find('dt').length)mapGroup.before(stats);
+ // Use AnZhiYu's charging motif/CSS with no placeholder people, payments, or totals.
+ const charge=$(supportPanel('support-about','给博客充电','感谢每一次阅读和支持。'));
+ const panel=$('<div class="author-content"><section class="author-content-item single reward site-support native-about-reward" id="support-about" aria-labelledby="native-about-reward-title"><div class="native-about-reward-header"><div><div class="author-content-item-tips">致谢</div><h2 class="author-content-item-title" id="native-about-reward-title">给博客充电</h2><p>感谢你读到这里。喜欢这些文章和项目的话，欢迎请我喝杯咖啡。</p></div></div></section></div>');
+ const methods=charge.find('details').removeClass('site-support-options').addClass('native-charge-options');
+ methods.find('summary').replaceWith(`<summary class="about-reward" aria-label="为我充电，查看收款码"><span id="con"><span id="TA-con"><span id="text-con"><span id="linght" aria-hidden="true"></span><span id="TA">为我充电</span></span></span><span id="tube-con" aria-hidden="true">${chargeTubes('#e5e9ef')}<span id="mask">${chargeTubes('#f25d8e')}</span><span id="orange-mask">${chargeTubes('#ffd52b')}</span></span></span></summary>`);
+ panel.find('section').append(methods);
+ page.append(panel);
 }
 export function renderCircle($,{count,entries}){
  const page=$('#article-container');if(page.length!==1)throw Error('Missing Friends container');

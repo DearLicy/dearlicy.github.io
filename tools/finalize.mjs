@@ -57,13 +57,14 @@ const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
 const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
 const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
 const friendPosts=await loadFriendPosts();
-const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css'].map(name=>{
+const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','a11y.css'].map(name=>{
  const version=createHash('sha256').update(fs.readFileSync(dest('assets/'+name))).digest('hex').slice(0,12);
  return [name,'/assets/'+name+'?v='+version];
 }));
 const recentCard=sample?load(fs.readFileSync(sample,'utf8'))('.card-recent-post').first().toString():'';
 for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.html'))){let html=fs.readFileSync(dest(file),'utf8');const $=load(html,{decodeEntities:false});
   $('meta[name=viewport]').attr('content','width=device-width, initial-scale=1');
+  $('head link[href="/assets/a11y.css"]').attr('href',friendAssets['a11y.css']);
   $('head link[rel="icon"],head link[rel="shortcut icon"],head link[rel="apple-touch-icon"]').remove();
   $('head').append('<link rel="icon" type="image/png" sizes="32x32" href="/art/brand/icon-32.png"><link rel="icon" type="image/svg+xml" href="/art/brand/dearlicy.svg"><link rel="apple-touch-icon" sizes="180x180" href="/art/brand/apple-touch-icon.png">');
   $('script[src="https://cdn.cbd.int/qrcodejs@1.0.0/qrcode.min.js"]').attr('src','/vendor/qrcode.js');

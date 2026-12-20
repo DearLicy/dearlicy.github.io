@@ -1,11 +1,13 @@
 #footer #footer-wrap.dear-foot{max-width:1380px;margin-inline:auto;padding:clamp(24px,4vw,52px) clamp(18px,4vw,48px) 20px;text-align:left;color:var(--anzhiyu-fontcolor);font-size:.93rem}
-.dear-foot-grid{display:grid;grid-template-columns:minmax(260px,2fr) repeat(3,minmax(78px,1fr));gap:20px}
+.dear-foot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 #footer .dear-foot a{color:var(--anzhiyu-fontcolor);text-decoration:none}
 #footer .dear-foot a:hover{color:var(--anzhiyu-theme)}
-.dear-foot a:focus-visible,#dear-depart a:focus-visible,.dear-exchange :is(summary,button):focus-visible{outline:2px solid var(--anzhiyu-theme);outline-offset:3px}
-.dear-foot-brand>a{display:inline-flex;align-items:center;gap:10px;font-size:1.21rem}
-.dear-foot-brand img{border-radius:50%;object-fit:cover}
-.dear-foot-brand p{max-width:24em;margin:8px 0;color:var(--anzhiyu-secondtext)}
+.dear-foot :is(a,button):focus-visible,#travellings_button a:focus-visible,.dear-exchange :is(summary,button):focus-visible{outline:2px solid var(--anzhiyu-theme);outline-offset:3px}
+#footer #footer-wrap.dear-foot #footer_deal{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:clamp(14px,4vw,40px);margin:0 auto clamp(22px,4vw,42px)}
+#footer #footer-wrap.dear-foot #footer_deal .deal_link{color:var(--anzhiyu-card-bg);margin:0;flex:0 0 32px}
+#footer #footer-wrap.dear-foot #footer_deal .deal_link:hover{color:var(--anzhiyu-white)}
+#footer #footer-wrap.dear-foot #footer_deal .dear-foot-top{padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;flex:0 0 50px;width:50px;height:50px}
+#footer #footer-wrap.dear-foot #footer_deal .footer_mini_logo{display:block;margin:0;width:50px;height:50px}
 .dear-foot-group{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .dear-foot-group strong,.dear-foot-friends strong{font-size:.82rem;letter-spacing:.08em;color:var(--anzhiyu-secondtext)}
 .dear-foot-group strong{margin-bottom:4px}
@@ -15,15 +17,16 @@
 .dear-foot-friends span,.dear-foot-bottom{color:var(--anzhiyu-secondtext)}
 .dear-foot-bottom{margin-top:15px;font-size:.80rem}
 .dear-foot-bottom span{margin-right:auto}
-#nav #dear-depart a{display:inline-flex;gap:4px;align-items:center;justify-content:center;white-space:nowrap}
-#nav #dear-depart svg{flex:none;width:20px;height:20px}
-#nav #dear-depart span{font-size:.88rem;line-height:1}
 #article-container .dear-exchange{margin-top:12px;border-top:1px solid var(--anzhiyu-card-border);padding-top:10px}
 .dear-exchange summary{cursor:pointer;font-weight:650}
 #article-container .dear-exchange pre{margin:8px 0;padding:10px;background:var(--anzhiyu-card-bg);color:var(--anzhiyu-fontcolor);border:var(--style-border);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
 #article-container .dear-exchange code{font:inherit;font-size:.82rem;background:none;color:inherit;padding:0}
 .dear-exchange button{border:var(--style-border);border-radius:8px;padding:4px 10px;background:var(--anzhiyu-card-bg);color:var(--anzhiyu-fontcolor);font:inherit;cursor:pointer}
 .dear-exchange [role=status]{margin-left:8px;color:var(--anzhiyu-secondtext);font-size:.84rem}
-@media(max-width:800px){#nav #dear-depart span{display:none}.dear-foot-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.dear-foot-brand{grid-column:1/-1}.dear-foot-bottom span{width:100%}}
-@media(max-width:480px){#page-header #nav #nav-right #dear-depart{margin-left:0}#nav #dear-depart a{min-width:32px;min-height:32px}}
-@media(min-width:801px){#page-header #nav #nav-right #dear-depart,#page-header #nav #nav-right #dear-depart a{width:auto;min-width:65px}#page-header #nav #nav-right #dear-depart a{padding-inline:6px}}
+@media(max-width:800px){.dear-foot-grid{gap:14px}.dear-foot-bottom span{width:100%}}
+@media(max-width:480px){#page-header #nav #nav-right #travellings_button{margin-left:0}}
+/* The native theme hides the train on phones; keep this local friend shortcut available. */
+@media(max-width:768px){
+  #body-wrap #nav #travellings_button{display:flex!important}
+  #body-wrap #nav #travellings_button::after{display:none}
+}

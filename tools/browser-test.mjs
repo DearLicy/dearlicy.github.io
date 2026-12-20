@@ -20,6 +20,23 @@ try{
   await page.goto(origin+'/');
   await page.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
   assert.equal(await page.locator('#home-project-deck .swiper-slide:not(.swiper-slide-duplicate)').count(),2);
+  const loadingLayers=await page.evaluate(()=>{
+   const el=document.querySelector('#loading-box'), root=document.documentElement;
+   const old=root.getAttribute('data-theme');
+   el.classList.remove('loaded');
+   root.setAttribute('data-theme','light');
+   const bg=el.querySelector('.loading-bg'), a=getComputedStyle(bg), r=bg.getBoundingClientRect();
+   const light={background:a.backgroundColor, width:r.width,height:r.height};
+   root.setAttribute('data-theme','dark'); const dark=getComputedStyle(bg).backgroundColor;
+   el.classList.add('loaded');
+   if(old)root.setAttribute('data-theme',old);else root.removeAttribute('data-theme');
+   return {light,dark,vw:innerWidth,vh:innerHeight};
+  });
+  assert.equal(loadingLayers.light.background,'rgb(255, 255, 255)');
+  assert.equal(loadingLayers.dark,'rgb(24, 24, 27)');
+  assert.equal(loadingLayers.light.width,loadingLayers.vw);
+  assert.equal(loadingLayers.light.height,loadingLayers.vh);
+
   assert.equal(await page.locator('.site-home-empty').count(),empty?1:0);
   if(empty){
    assert.equal(await page.locator('#recent-posts #categoryBar,#recent-posts #pagination').count(),0);
@@ -70,10 +87,10 @@ try{
   await page.goto(origin+'/link/');assert(await page.getByRole('link',{name:'申请友情链接 →'}).isVisible());
   assert.equal(await page.locator('#aside-content').count(),0);
   assert(await page.locator('#content-inner').evaluate(e=>e.classList.contains('hide-aside')));
-  assert.equal(await page.locator('#flink-banners .dear-friend-row').count(),2);
-  assert.equal(await page.locator('#friend-list .telescopic-site-card-group .site-card').count(),3);
+  const onlyEmpty=await page.locator('.site-friend-empty').count()>0;
+  assert.equal(await page.locator('#flink-banners .dear-friend-row').count(),onlyEmpty?0:2);
   assert(await page.getByRole('heading',{name:'🎣 钓鱼'}).isVisible());
-  if(name==='desktop')assert(await page.getByRole('link',{name:'申请友链',exact:false}).filter({hasText:'申请友链'}).first().isVisible());
+  if(name==='desktop')assert(await page.locator('#flink-banners a[href="#friend-apply"]').isVisible());
   await page.getByRole('link',{name:'全部友链',exact:true}).click();
   assert(await page.locator('#friend-list').isVisible());
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -98,11 +115,11 @@ try{
   assert(await page.getByRole('heading',{name:'🎣 钓鱼'}).isVisible());
   await page.goto(origin+'/about/');
   assert(await page.getByRole('heading',{name:'GitHub 足迹'}).isVisible());
-  assert.equal(await page.locator('.about-hero img').getAttribute('src'),'/art/avatar.jpg');
+  assert.equal(await page.locator('#about-page .author-img img').getAttribute('src'),'/art/avatar.jpg');
   assert((await page.locator('#about-profile-name').innerText()).trim());
   const thanks=page.locator('#support-about details');
   assert.equal(await thanks.getAttribute('open'),null);
-  await thanks.getByText('查看收款码',{exact:true}).click();
+  await thanks.locator('summary').click();
   assert.equal(await thanks.locator('img').count(),2);
   assert(await thanks.getByText('支付宝',{exact:true}).isVisible());
   for(const pic of await thanks.locator('img').all()){
@@ -110,7 +127,7 @@ try{
    await pic.evaluate(el=>el.decode());
    assert(await pic.evaluate(el=>el.naturalWidth>=408));
   }
-  await thanks.getByText('查看收款码',{exact:true}).click();
+  await thanks.locator('summary').click();
   assert.equal(await thanks.getAttribute('open'),null);
 
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);

@@ -1,45 +1,25 @@
-#content-inner #page:has(.site-about){background:none;border:0;box-shadow:none;padding:0}
-.site-about{width:100%;max-width:1160px;margin:0 auto;display:grid;gap:15px}
-.site-about .about-hero{
- display:grid;grid-template-columns:minmax(0,1.65fr) minmax(210px,1fr);align-items:center;gap:clamp(18px,4vw,48px);
- position:relative;overflow:hidden;isolation:isolate;padding:clamp(22px,4.7vw,68px);border-radius:20px;
- color:#fff;background:radial-gradient(at 82% 25%,#516bd6,transparent 52%),linear-gradient(130deg,#242958,#343b97 72%,#4976bc)
+/* Upstream about.pug supplies the layout. These rules fit our public stats and real charging options into it. */
+#content-inner #page:has(#about-page){padding:0;border:0;background:none;box-shadow:none}
+#about-page .native-about-github{display:table;margin:0 auto 1rem;font-weight:650;color:var(--anzhiyu-lighttext);text-decoration:none}
+#about-page .author-img img{display:block;object-fit:cover;border-radius:50%}
+#about-page .native-github-stats{color:white;background:radial-gradient(at 88% 10%,#8b6ad6,transparent 65%),linear-gradient(125deg,#383982,#4f52b7)}
+#about-page .native-github-stats h2,#about-page .native-github-stats p{padding:0;margin:0;color:inherit}
+#about-page .native-github-stats .native-about-stat-link{color:white;text-decoration:underline;text-underline-offset:3px}
+.native-about-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.native-about-stats dt{font-size:.86rem;color:#eeedff}
+.native-about-stats dd{margin:0;font-size:clamp(24px,3vw,34px);font-weight:760;line-height:1.25}
+#about-page .native-about-reward{position:relative;min-height:160px;margin:0}
+#about-page .native-about-reward h2{margin:3px 0 7px;padding:0}
+#about-page .native-about-reward p{margin:0}
+#about-page .native-about-reward-header{max-width:calc(100% - 328px)}
+#about-page .native-charge-options summary.about-reward{list-style:none;cursor:pointer}
+#about-page .native-charge-options summary::-webkit-details-marker{display:none}
+#about-page .native-charge-options summary:focus-visible{outline:2px solid var(--anzhiyu-theme);outline-offset:3px}
+#about-page .native-charge-options #con{display:block;max-width:100%}
+#about-page .native-charge-options #text-con{display:block}
+#about-page .native-charge-options .site-support-qrs{padding-top:14px}
+@media(max-width:800px){
+ #about-page .native-about-reward-header{max-width:none}
+ #about-page .native-charge-options summary.about-reward{position:relative;top:auto;right:auto;width:fit-content}
+ #about-page .native-charge-options #TA-con{left:0}
 }
-.site-about .about-hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-radial-gradient(ellipse at 86% 51%,transparent 0 41px,#c5ecff24 42px 43px,transparent 44px 70px)}
-#article-container .about-hero-copy :is(h1,p){margin:0;padding:0;color:inherit;overflow-wrap:anywhere}
-#article-container .about-hero-copy h1{font-size:clamp(42px,7.6vw,86px);line-height:1.12;letter-spacing:.005em}
-.about-kicker{font-size:.92rem;font-weight:650;letter-spacing:.07em}
-#article-container .site-about .about-handle{display:inline-block;margin:5px 0 11px;font-weight:650;color:#e2edff;border:0}
-.about-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-#article-container .about-hero-actions a{display:inline-flex;align-items:center;min-height:38px;padding:5px 15px;border:1px solid #ffffff55;border-radius:20px;color:#fff;background:#ffffff20;font-weight:650;text-decoration:none}
-#article-container .about-hero-actions a:first-child{background:#fff;color:#283570}
-#article-container .about-hero-actions a:is(:hover,:focus-visible){background:#eef5ff;color:#242b63}
-.about-portrait{display:grid;justify-items:center;gap:10px;color:#edf3ff;font-size:.72rem;letter-spacing:.14em;font-weight:700}
-#article-container .site-about .about-portrait img{display:block;width:clamp(105px,17vw,192px);height:auto;aspect-ratio:1;object-fit:cover;border:5px solid #f5f8ff;border-radius:50%;margin:0;box-shadow:0 0 0 12px #ffffff23,0 12px 45px #171d6a70}
-.about-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:15px}
-.about-card{min-width:0;padding:clamp(16px,2.7vw,28px);border:1px solid var(--anzhiyu-card-border);border-radius:20px;background:var(--anzhiyu-card-bg)}
-.about-intro,.about-stack{background:color-mix(in srgb,var(--anzhiyu-card-bg) 95%,var(--anzhiyu-theme))}
-#article-container .about-card h2{padding:0;margin:3px 0 10px;font-size:clamp(20px,3vw,27px);line-height:1.30}
-#article-container .about-card h2::before{display:none}
-#article-container .about-card p{line-height:1.60;margin:7px 0}
-.about-card-label{color:var(--anzhiyu-lighttext);font-size:.79rem;font-weight:700;letter-spacing:.08em}
-.about-projects,.about-work{display:flex;gap:8px;flex-wrap:wrap}
-#article-container .about-projects :is(a,span),#article-container .about-work a{display:inline-flex;align-items:center;gap:8px;padding:3px 11px;background:var(--anzhiyu-secondbg);color:var(--anzhiyu-fontcolor);border:0;border-radius:20px;text-decoration:none}
-#article-container :is(.about-projects,.about-work) a:is(:focus-visible,:hover){background:var(--anzhiyu-theme);color:#fff}
-#article-container .about-work img{width:29px;height:29px;margin:0;border-radius:7px}
-.about-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
-.about-stats div{min-width:0}
-.about-stats dt{font-size:.81rem;color:var(--anzhiyu-secondtext)}
-.about-stats dd{margin:0;font-size:clamp(1rem,3vw,1.65rem);font-weight:750}
-.site-about .site-support{margin:0}
-@media(max-width:620px){
- .about-grid{grid-template-columns:1fr}
- .site-about .about-hero{grid-template-columns:1fr;justify-items:center;text-align:center}
- .about-portrait{grid-row:1;margin-top:10px}
- .about-hero-actions{justify-content:center}
-}
-/* AnZhiYu adds article link decoration globally. The profile hero has its own contrast and controls. */
-#article-container .site-about .about-hero .about-handle{color:#e7efff!important;text-decoration:none!important;border-bottom:0!important;box-shadow:none!important}
-#article-container .site-about .about-hero .about-hero-actions a{color:#fff!important;text-decoration:none!important;box-shadow:none!important;border-bottom:1px solid #ffffff55!important}
-#article-container .site-about .about-hero .about-hero-actions a:first-child,#article-container .site-about .about-hero .about-hero-actions a:is(:hover,:focus-visible){color:#283570!important}
-#article-container .site-about :is(.about-projects,.about-work) a{box-shadow:none!important;text-decoration:none!important;border-bottom:0!important}

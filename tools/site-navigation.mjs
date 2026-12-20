@@ -28,16 +28,24 @@ export function renderSiteNavigation($,file,{name=config.title,friends=approved}
     if((url.endsWith('.xml')||url.endsWith('.txt'))||(/^https:/.test(url)&&new URL(url).origin!==site.origin))a.attr({target:'_blank',rel:'noopener noreferrer','data-no-instant':''});
     return a;
   };
-  const summary='记录开源项目、实用教程与 AI 笔记。';
-  const wrap=$('#footer-wrap').empty().addClass('dear-foot');
-  const lead=$('<div class="dear-foot-brand">').append(
-    href('', '/').attr('aria-label',name+' · 首页').append($('<img>').attr({src:'/art/avatar.jpg',alt:'',width:'42',height:'42',loading:'lazy'}),$('<strong>').text(name)),
-    $('<p>').text(summary));
-  const grid=$('<div class="dear-foot-grid">').append(lead);
+  const wrap=$('#footer-wrap').addClass('dear-foot');
+  // Keep the original AnZhiYu rail and the site's own configured destinations.
+  const rail=wrap.find('#footer_deal').first().remove();
+  rail.find('a.deal_link').each((_,el)=>{
+    const link=$(el);
+    link.attr('aria-label',link.attr('title'));
+    link.find('i').attr('aria-hidden','true');
+    if(link.attr('href')?.endsWith('.xml'))link.attr({target:'_blank',rel:'noopener noreferrer','data-no-instant':''});
+  });
+  rail.find('img.footer_mini_logo').replaceWith(
+    $('<button type="button" class="dear-foot-top" data-dear-top aria-label="返回顶部" title="返回顶部">').append(
+      $('<img>').addClass('footer_mini_logo').attr({src:'/art/avatar.jpg',alt:'',width:'50',height:'50',loading:'lazy'})));
+  wrap.empty();
+  const grid=$('<div class="dear-foot-grid">');
   for(const [heading,items] of [
     ['站内',[['项目','/projects/'],['文章归档','/archives/'],['关于','/about/']]],
     ['邻里',[['友人帐','/link/'],['朋友圈','/fcircle/'],['留言板','/comments/']]],
-    ['阅读与订阅',[['Atom','/atom.xml'],['RSS','/rss.xml'],['AI 阅读索引','/llms.txt']]]
+    ['阅读与订阅',[['Atom','/atom.xml'],['RSS','/rss.xml'],['LLMS.TXT','/llms.txt']]]
   ]){
     const itemsNav=$('<nav class="dear-foot-group">').attr('aria-label','页脚 · '+heading).append($('<strong>').text(heading));
     for(const [label,url] of items)itemsNav.append(href(label,url));
@@ -50,13 +58,15 @@ export function renderSiteNavigation($,file,{name=config.title,friends=approved}
   const colophon=$('<div class="dear-foot-bottom">').append($('<span>').text('© '+new Date().getUTCFullYear()+' '+name),
     href('隐私说明','/privacy/'),href('本站源码','https://github.com/DearLicy/dearlicy.github.io').attr('rel','noopener'),
     href('主题 AnZhiYu','https://github.com/anzhiyu-c/hexo-theme-anzhiyu').attr('rel','noopener'));
-  wrap.append(grid,friendsRow,colophon);
+  wrap.append(rail,grid,friendsRow,colophon);
   $('#footer-bar').remove();
   const title=friends.length?'开往：随机前往一位友人的网站':'开往：暂无可访问的友链，查看友人帐';
   const routing={'href':'/link/','data-dear-depart':JSON.stringify(friends.map(f=>f.url)),'aria-label':title,'title':title,'data-no-instant':''};
   const depart=$('<a class="site-page">').attr(routing).append(
-    '<svg viewBox="0 0 24 24" width="20" height="20" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.4 5.2-5.2 2.4 2.4-5.2z"/></svg><span>开往</span>');
-  $('#nav-right').prepend($('<div id="dear-depart" class="nav-button">').append(depart));
+    $('<i class="anzhiyufont anzhiyu-icon-train" aria-hidden="true">'));
+  const railButton=$('#nav-right #travellings_button');
+  if(railButton.length)railButton.removeClass('only-home').attr('title',title).empty().append(depart);
+  else $('#nav-right').prepend($('<div id="travellings_button" class="nav-button">').attr('title',title).append(depart));
   $('head').append($('<link>').attr({rel:'stylesheet',href:css}),$('<script>').attr({src:js,defer:''}));
   if(file!=='link/index.html')return;
   const random=$('[data-dear-random-friend]').removeAttr('data-dear-random-friend');

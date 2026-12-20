@@ -11,6 +11,11 @@ if(!window.dearSiteNavigation){
    if(urls.length){event.preventDefault();event.stopImmediatePropagation();location.assign(urls[Math.floor(Math.random()*urls.length)].href);}
    return;
   }
+  const top=event.target.closest('[data-dear-top]');
+  if(top){
+   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+   return;
+  }
   const copy=event.target.closest('[data-dear-copy]');
   if(copy){
    const box=copy.closest('.dear-exchange'), code=box?.querySelector('code'), notice=box?.querySelector('[role=status]');

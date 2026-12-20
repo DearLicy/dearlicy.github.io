@@ -17,13 +17,20 @@ if($('#content-inner').length&&!$('#recent-posts,#post').length){
  assert.equal($('#aside-content,#hide-aside-btn').length,0,file+' does not render sidebar widgets');
  assert($('#content-inner').hasClass('hide-aside'),file+' uses the theme full-width layout');
 }
+if(file==='about/index.html'){
+ assert.equal($('#about-page .author-box').length,1);
+ assert.equal($('#about-page .hello-about').length,1);
+ assert.equal($('#about-page .skills').length,1);
+ assert.equal($('#about-page .native-charge-options #TA').text(),'为我充电');
+}
 if(file==='link/index.html'){
  assert.equal($('#flink-banners .banner-button[href="#friend-apply"]').length,1);
  assert.equal($('#friend-apply a[href*="template=friend-link.yml"]').length,1);
  assert.equal($('#friend-apply form[data-friend-apply] input[type=url]').length,1);
  assert.equal($('#friend-list .cf-friends-lost-contact').length,1);
- assert.equal($('#flink-banners .dear-friend-row').length,2);
- assert.equal($('#friend-list .telescopic-site-card-group').length,1);
+ const hasFriends=$('#friend-list a.cf-friends-link').toArray().some(a=>!$(a).closest('.cf-friends-lost-contact').length);
+ assert.equal($('#flink-banners .dear-friend-row').length,hasFriends?2:0);
+ assert.equal($('.site-friend-empty').length,hasFriends?0:1);
  assert.equal($('#friend-list img[src*="thum.io"],#friend-list img[data-lazy-src*="thum.io"]').length,0);
  assert.equal($('.dear-friend-fishing #random-post').length,1);
 }

@@ -7,7 +7,12 @@
 
 /* The upstream full-screen avatar is decorative, never a click/keyboard gate.
    Skipped entirely when motion is reduced or scripting is disabled. */
-#loading-box .loading-bg{pointer-events:none;animation:dear-loading-release 1.8s steps(1,end) forwards}
+#loading-box .loading-bg{
+  pointer-events:none;position:fixed;inset:0;width:auto;height:auto;
+  background-color:#fff;transition:opacity .2s;animation:dear-loading-release 1.8s steps(1,end) forwards
+}
+html[data-theme="dark"] #loading-box .loading-bg{background-color:#18181b}
+#loading-box:not(.loaded) .loading-bg{opacity:1;z-index:1001}
 #loading-box.loaded .loading-bg{animation:none;visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .2s}
 @keyframes dear-loading-release{from{visibility:visible}to{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#loading-box{display:none!important}}
