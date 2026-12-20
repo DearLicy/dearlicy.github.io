@@ -144,7 +144,7 @@ try{
   assert.deepEqual(projectShell,['rgba(0, 0, 0, 0)','0px','none','0px']);
 
   assert.equal(await projectCards.locator('.project-card').count(),2);
-  assert.equal(await projectCards.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(' ').length),name==='desktop'?2:1);
+  assert.equal(await projectCards.evaluate(el=>getComputedStyle(el).gridTemplateColumns.trim().split(' ').length),1);
   const projectOwner=page.locator('.project-owner');
   await projectOwner.getByRole('link',{name:'查看 GitHub 主页'}).waitFor({state:'visible'});
   assert.equal(await projectOwner.locator('.project-owner-handle').innerText(),'@DearLicy');
@@ -158,6 +158,9 @@ try{
   await projectCards.getByRole('link',{name:'JMora',exact:true}).click();
   await page.waitForURL('**/projects/jmora/');
   await page.locator('.project-detail-hero img[src$="jmora-editorial.webp"]').waitFor({state:'visible'});
+  assert.equal(await page.locator('.project-article-title').innerText(),'JMora');
+  assert.equal(await page.locator('.project-article-toc a').count(),4);
+  assert.equal(await page.locator('.project-article-body table').count(),1);
   await page.goto(origin+'/link/');assert(await page.getByRole('link',{name:'申请友情链接 →'}).isVisible());
   assert.equal(await page.locator('#aside-content').count(),0);
   assert(await page.locator('#content-inner').evaluate(e=>e.classList.contains('hide-aside')));

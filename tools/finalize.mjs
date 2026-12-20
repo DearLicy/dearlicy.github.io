@@ -8,7 +8,7 @@ import {loadFriendPosts} from './friend-feeds.mjs';
 import {renderAbout,renderCircle} from './personal-pages.mjs';
 import {renderFriendLinks} from './friend-links-style.mjs';
 import {refreshGithubProfile} from './refresh-github-profile.mjs';
-import {renderProjectProfile} from './project-profile.mjs';
+import {renderProjectProfile,renderProjectArticle} from './project-profile.mjs';
 import {configureComments,configureCommentSearch} from './comment-provider.mjs';
 const out='public',dest=(p)=>path.join(out,p),copy=(src,p)=>{fs.mkdirSync(path.dirname(dest(p)),{recursive:true});fs.copyFileSync(src,dest(p));};
 // The theme also ships a legacy favicon.ico; serve our brand at both compatibility URLs.
@@ -93,7 +93,7 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   if(file==='projects/index.html'){
     $('#page').addClass('project-index-page');
     renderProjectProfile($,{profile,snapshot:pinnedGithub,name:profileName,bio:profileBio});
-  }
+  } else if(/^projects\/(?:dramora|jmora)\/index\.html$/.test(file))renderProjectArticle($);
   // There are at most two visible project covers. Load them directly, including after PJAX.
   if(file.startsWith('projects/'))$('#article-container .project-poster[data-lazy-src]').each((_,el)=>{
     const img=$(el);img.attr('src',img.attr('data-lazy-src')).addClass('nolazyload').removeAttr('data-lazy-src onerror');

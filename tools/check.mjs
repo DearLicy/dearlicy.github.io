@@ -41,6 +41,9 @@ if(file==='projects/index.html'){
 if(/^projects\/(?:dramora|jmora)\/index\.html$/.test(file)){
  const content=$('#article-container');
  assert.equal(content.find('.project-detail-hero img[src$="-editorial.webp"]').length,1);
+ assert.equal(content.find('.project-detail-hero h1.project-article-title').length,1);
+ assert.equal(content.find('.project-article-toc a').length,4);
+
  for(const label of ['用起来有什么不同','实现逻辑','技术栈','项目入口'])assert(content.find('h2').toArray().some(el=>$(el).text().includes(label)),file+' '+label);
 }
 
