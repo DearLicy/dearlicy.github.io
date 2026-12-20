@@ -1,6 +1,7 @@
 // Keep AnZhiYu's banner branch and actual data-backed article recommendations.
 // Augment its TodayCard with a second real project; do not replace it with another theme.
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import {load} from 'cheerio';
 import {emptyState} from './empty-state.mjs';
 const file='public/index.html', $=load(fs.readFileSync(file,'utf8'));
@@ -10,7 +11,8 @@ const hasArticles=$('#recent-posts > .recent-post-item').length>0;
 if(cover.length!==1 || !$('#recent-posts').length)
   throw Error('AnZhiYu original TodayCard or recommendations missing');
 hero.attr('aria-label','首页推荐');
-hero.prepend('<link rel="stylesheet" href="/assets/home-layout.css">');
+const asset=name=>'/assets/'+name+'?v='+createHash('sha256').update(fs.readFileSync('public/assets/'+name)).digest('hex').slice(0,12);
+hero.prepend($('<link>').attr({rel:'stylesheet',href:asset('home-layout.css')}));
 hero.find('#random-hover').attr({'aria-label':'随便逛逛：阅读随机文章',href:$('#recent-posts .recent-post-item .article-title').first().attr('href')||'/archives/'});
 hero.find('#skills-tags-group-all').attr('aria-hidden','true');
 if(!hasArticles){
@@ -47,13 +49,22 @@ if(hasArticles){
 }
 panel.append(actions);
 // Original order: bbTimeList → HomeTop → article feed. Source ordering is preserved.
-const list=$('#catalog-list');
-for(const label of ['首页','技术教程','项目推荐','AI相关']){
-  const i=list.children().filter((_,el)=>$(el).find('a').text().trim()===label);
-  i.find('a').attr('data-topic',label==='首页'?'':label).text(label==='首页'?'全部':label);list.append(i);
+if(hasArticles){
+ const nav=$('<nav id="categoryBar" aria-label="按分类浏览文章"><div class="home-topic-list"></div></nav>');
+ const list=nav.find('.home-topic-list');
+ for(const label of ['全部','技术教程','项目推荐','AI相关']){
+  const main=label==='全部';
+  const categoryFile='public/categories/'+label+'/index.html';
+  const exists=main||fs.existsSync(categoryFile);
+  const empty=!main&&(!exists||load(fs.readFileSync(categoryFile,'utf8'))('.site-collection-empty').length>0);
+  const tab=$('<a>').attr({href:main?'/':exists?'/categories/'+label+'/':'/categories/','data-topic':main?'':label}).text(label);
+  if(main)tab.attr('aria-current','true');
+  if(empty)tab.attr('data-empty','');
+  list.append(tab);
+ }
+ $('#categoryBar').replaceWith(nav);
+ nav.after('<div id="home-topic-empty" role="status" hidden>这个分类还没有文章。</div>');
 }
-list.find('a[data-topic=""]').attr('aria-current','true');
-$('#categoryBar').attr('aria-label','按分类浏览文章');
-home.append('<script src="/assets/home-layout.js" defer data-pjax></script>');
+home.append($('<script>').attr({src:asset('home-layout.js'),defer:'','data-pjax':''}));
 // PJAX starts at #blog-container. These styles are required on a direct hit and on navigation back.
 fs.writeFileSync(file,$.html());

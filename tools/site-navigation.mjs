@@ -18,8 +18,9 @@ export function approvedDestinations(groups,reviewed) {
   return [...friends.values()];
 }
 const approved=approvedDestinations(json('source/_data/link.yml'),json('source/_data/friend-link-status.json'));
-const versioned=file=>'/assets/'+file+'?v='+createHash('sha256').update(fs.readFileSync(new URL('../source/assets/'+file,import.meta.url))).digest('hex').slice(0,12);
-const css=versioned('site-navigation.css'), js=versioned('site-navigation.js');
+const versioned=file=>file+'?v='+createHash('sha256').update(fs.readFileSync(new URL('../source'+file,import.meta.url))).digest('hex').slice(0,12);
+const css=versioned('/assets/site-navigation.css'), js=versioned('/assets/site-navigation.js');
+const grokMark=fs.readFileSync(new URL('../source/art/brand/grokbot.svg',import.meta.url),'utf8');
 
 export function renderSiteNavigation($,file,{name=config.title,friends=approved}={}) {
   const href=(label,url)=>{
@@ -39,7 +40,7 @@ export function renderSiteNavigation($,file,{name=config.title,friends=approved}
   });
   rail.find('img.footer_mini_logo').replaceWith(
     $('<button type="button" class="dear-foot-top" data-dear-top aria-label="返回顶部" title="返回顶部">').append(
-      $('<img>').addClass('footer_mini_logo').attr({src:'/art/brand/grokbot.svg',alt:'',width:'50',height:'50',loading:'lazy'})));
+      $(grokMark).filter('svg').attr({class:'footer_mini_logo grokbot-mark','aria-hidden':'true',focusable:'false',width:'50',height:'50'})));
   wrap.empty();
   const grid=$('<div class="dear-foot-grid">');
   for(const [heading,items] of [

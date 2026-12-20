@@ -71,6 +71,32 @@ try{
    assert.equal(shape.categories,3);
   }
   assert.equal(await page.locator('[data-hero="prev"],[data-hero="next"]').count(),0);
+  if(!empty){
+   const topics=page.getByRole('navigation',{name:'按分类浏览文章'});
+   assert.deepEqual(await topics.getByRole('link').allTextContents(),['全部','技术教程','项目推荐','AI相关']);
+   const shapes=await topics.locator('a').evaluateAll(els=>els.map(x=>({top:x.offsetTop,end:x.getBoundingClientRect().right, radius:getComputedStyle(x).borderRadius})));
+   assert(shapes.every(s=>s.top===shapes[0].top&&s.end<=viewport.width&&s.radius==='20px'));
+   assert.equal(await topics.locator('.category-bar-next,.catalog-more').count(),0);
+   assert.equal(await topics.locator('a[aria-current=true]').count(),1);
+   const nonempty=await topics.locator('a[data-topic="技术教程"]:not([data-empty])').count();
+   const hasPages=await page.locator('#recent-posts #pagination :is(a.page-number,a.extend)').count();
+   if(nonempty&&!hasPages){
+    await topics.getByRole('link',{name:'技术教程'}).click();
+    assert.equal(page.url(),origin+'/');
+    assert.equal(await topics.getByRole('link',{name:'技术教程'}).getAttribute('aria-current'),'true');
+    assert((await page.locator('#recent-posts > .recent-post-item:visible').count())>0);
+   }
+   const missing=topics.locator('a[data-empty]').first();
+   if(await missing.count()){
+    await missing.click();
+    assert.equal(await page.locator('#recent-posts > .recent-post-item:visible').count(),0);
+    assert(await page.getByText('这个分类还没有文章。',{exact:true}).isVisible());
+    await topics.getByRole('link',{name:'全部'}).click();
+    assert((await page.locator('#recent-posts > .recent-post-item:visible').count())>0);
+    assert.equal(await page.locator('#home-topic-empty').isVisible(),false);
+    assert.equal(await topics.getByRole('link',{name:'全部'}).getAttribute('aria-current'),'true');
+   }
+  }
   const nav=page.locator(name==='desktop'?'#nav':'#sidebar-menus');
   const sub=['友人帐','朋友圈','留言板'];
   for(const [i,href] of ['/link/','/fcircle/','/comments/'].entries()) {
@@ -117,10 +143,40 @@ try{
   assert(await page.getByRole('heading',{name:'GitHub 足迹'}).isVisible());
   assert.equal(await page.locator('#about-page .author-img img').getAttribute('src'),'/art/avatar.jpg');
   assert((await page.locator('#about-profile-name').innerText()).trim());
-  const footer=page.locator('#footer_deal .dear-foot-top img');
-  assert.equal(await footer.getAttribute('src'),'/art/brand/grokbot.svg');
+  const footerButton=page.getByRole('button',{name:'返回顶部',exact:true}).filter({has:page.locator('.grokbot-mark')});
+  const footer=footerButton.locator('svg.grokbot-mark');
   await footer.scrollIntoViewIfNeeded();
-  await page.waitForFunction(()=>document.querySelector("#footer_deal .dear-foot-top img")?.naturalWidth>0,undefined,{timeout:8000});
+  assert.equal(await footer.getAttribute('viewBox'),'60 60 180 180');
+  const botDimensions=await footer.evaluate(el=>{
+   const css=getComputedStyle(el), box=el.getBoundingClientRect(), button=el.parentElement.getBoundingClientRect();
+   return {size:[box.width,box.height],button:[button.width,button.height],border:css.borderTopWidth,background:css.backgroundColor,start:window.scrollY};
+  });
+  assert.deepEqual(botDimensions.size,[50,50]);
+  assert.deepEqual(botDimensions.size,botDimensions.button,name+' footer mark fills previous circle footprint');
+  assert.equal(botDimensions.border,'0px');
+  assert.equal(botDimensions.background,'rgba(0, 0, 0, 0)');
+  assert(botDimensions.start>0);
+  if(name==='desktop')await footerButton.click();else await footerButton.press('Enter');
+  await page.waitForFunction(()=>scrollY===0);
+  const expressions=await footer.evaluate(svg=>{
+   const sample=(selector,phase,read)=>{
+    const el=svg.querySelector(selector), anim=el.getAnimations()[0];
+    if(!anim)return null;
+    anim.pause();
+    anim.currentTime=Number(anim.effect.getTiming().duration)*phase;
+    return read(getComputedStyle(el));
+   };
+   return {
+    blink:sample('.grokbot-eye',.39,s=>new DOMMatrix(s.transform).d),
+    gaze:sample('.grokbot-gaze',.24,s=>new DOMMatrix(s.transform).e),
+    grin:sample('.grokbot-smile',.53,s=>Number(s.opacity)),
+    bounce:sample('.grokbot-body',.53,s=>new DOMMatrix(s.transform).f)
+   };
+  });
+  assert(expressions.blink>0&&expressions.blink<.2,'sleepy blink closes the eye');
+  assert(expressions.gaze< -8,'curious glance moves the eyes');
+  assert.equal(expressions.grin,1,'smile becomes fully visible');
+  assert(expressions.bounce< -3,'mascot lifts gently');
   const accent=await page.evaluate(()=>{
     const root=document.documentElement;
     const before=root.getAttribute('data-theme');
@@ -213,9 +269,15 @@ try{
   await page.locator('#giscus-wrap script[data-observed-callback="true"]').waitFor({state:'attached'});
   await page.close();
  }
- const quiet=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ const quiet=await browser.newPage({viewport:{width:320,height:844},reducedMotion:'reduce'});
  await quiet.goto(origin+'/');await quiet.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
+ if(!empty)assert(await quiet.locator('.home-topic-list a').evaluateAll(links=>links.length===4&&links.every(link=>link.getBoundingClientRect().right<=innerWidth)));
  assert.equal(await quiet.locator('#home-project-deck').evaluate(e=>e.swiper.autoplay.running),false);
+ const quietBot=await quiet.locator('.grokbot-mark').evaluate(bot=>({
+  animations:bot.getAnimations({subtree:true}).length,
+  smile:getComputedStyle(bot.querySelector('.grokbot-smile')).opacity
+ }));
+ assert.deepEqual(quietBot,{animations:0,smile:'0'});
  await quiet.close();
  const basic=await browser.newPage({javaScriptEnabled:false});await basic.goto(origin+'/');
  assert.equal(await basic.locator('#todayCard').getAttribute('href'),'/projects/dramora/');

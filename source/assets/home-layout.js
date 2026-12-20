@@ -46,11 +46,13 @@
   });}
   if(window.Swiper)start();else{const v=document.createElement('script');v.src='/vendor/swiper.js';v.onload=start;document.head.appendChild(v);}
   // Complete single-page feeds can be filtered instantly; paginated archives use the real category route.
-  const tabs=home.querySelector('#catalog-list'), feed=home.querySelector('#recent-posts');
+  const tabs=home.querySelector('.home-topic-list'), feed=home.querySelector('#recent-posts');
   const posts=[...feed.querySelectorAll(':scope > .recent-post-item')];
-  if(tabs&&posts.length&&!feed.querySelector('#pagination a.page-number,#pagination a.extend')) {
+  const paged=!!feed.querySelector('#pagination a.page-number,#pagination a.extend');
+  if(tabs&&posts.length) {
     tabs.addEventListener('click',e=>{
       const a=e.target.closest('a[data-topic]');if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      if(paged && a.dataset.topic && !a.hasAttribute('data-empty'))return;
       e.preventDefault();e.stopPropagation();
       const from=tabs.querySelector('[aria-current=true]')?.getBoundingClientRect(), to=a.getBoundingClientRect();
       const topic=a.dataset.topic;
@@ -62,8 +64,10 @@
         const anim=marker.animate([{transform:'translateX('+(from.left-to.left)+'px) scaleX('+from.width/to.width+')'},{transform:'none'}],{duration:210,easing:'cubic-bezier(.2,.75,.25,1)'});
         anim.onfinish=()=>{if(marker.isConnected){marker.remove();tabs.classList.remove('is-sliding');}};
       }
-      for(const t of tabs.querySelectorAll('a[data-topic]')) {t.toggleAttribute('data-selected',t===a);if(t===a)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current');t.parentElement.classList.remove('select');}
-      for(const p of posts)p.hidden=!!topic&&p.querySelector('.article-categories-original')?.textContent.trim()!==topic;
+      for(const t of tabs.querySelectorAll('a[data-topic]')) {if(t===a)t.setAttribute('aria-current','true');else t.removeAttribute('aria-current');}
+      for(const p of posts)p.hidden=!!topic&&(a.hasAttribute('data-empty')||![...p.querySelectorAll('.article-categories-original')].some(c=>c.textContent.trim()===topic));
+      feed.querySelector('#home-topic-empty').hidden=posts.some(p=>!p.hidden);
+      feed.querySelector('#pagination')?.toggleAttribute('hidden',!!topic);
     },true);
   }
 })();

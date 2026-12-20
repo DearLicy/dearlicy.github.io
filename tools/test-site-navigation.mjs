@@ -25,7 +25,11 @@ for(const friends of [[],members]){
  const rail=$('#footer_deal').children();
  assert.equal(rail.length,3);
  assert.equal(rail.eq(1).attr('data-dear-top'),'');
- assert.equal(rail.eq(1).find('img').attr('src'),'/art/brand/grokbot.svg');
+ const mark=rail.eq(1).find('svg.footer_mini_logo.grokbot-mark');
+ assert.equal(mark.attr('viewBox'),'60 60 180 180');
+ assert.equal(mark.find('.grokbot-gaze .grokbot-eye').length,2);
+ assert.equal(mark.attr('aria-hidden'),'true');
+ assert.equal(mark.find('script,image,use').length,0);
  assert.equal(rail.eq(2).attr('href'),'https://github.com/DearLicy');
  assert.equal($('#friend-apply form[data-friend-apply]').length,1);
  assert($('#dear-exchange-yaml').text().includes('https://dearlicy.github.io/art/avatar.jpg'));
