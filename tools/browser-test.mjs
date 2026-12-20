@@ -19,20 +19,23 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin+'/');
   await page.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
-  const cast=page.locator('#random-banner .home-grok-cast');
-  assert.equal(await cast.getAttribute('aria-hidden'),'true');
-  assert.equal(await page.locator('#skills-tags-group-all').count(),0);
-  const expressions=await cast.locator('.home-grok-bot').evaluateAll(nodes=>nodes.map(svg=>({
-   name:svg.dataset.expression,shape:svg.querySelector('mask>path').getAttribute('d'),
-   color:svg.querySelector('stop').getAttribute('stop-color'),motion:getComputedStyle(svg.querySelector('.home-grok-body')).animationName,
-  })));
-  assert.equal(expressions.length,6);
-  for(const k of ['name','shape','color','motion'])assert.equal(new Set(expressions.map(x=>x[k])).size,6,k+' must be distinct');
-  await cast.scrollIntoViewIfNeeded();
-  await page.waitForFunction(()=>document.querySelector('.home-grok-cast')?.classList.contains('is-moving'));
+  const marquee=page.locator('#random-banner .grok-marquee');
+  assert.equal(await marquee.getAttribute('aria-hidden'),'true');
+  assert.equal(await marquee.locator('.tags-group-icon img').count(),0);
+  const designs=await marquee.locator('.grok-marquee-bot').evaluateAll(nodes=>nodes.map(svg=>{
+   const b=svg.querySelector('.grokbot-body');
+   return {variant:svg.dataset.grokVariant,outline:b.getAttribute('d')||'circle',color:b.getAttribute('fill'),id:svg.querySelector('mask').id,eyes:svg.querySelectorAll('.grokbot-eye').length};
+  }));
+  assert.equal(designs.length,12);
+  for(const k of ['variant','outline','color'])assert.equal(new Set(designs.map(x=>x[k])).size,6,k+' must be distinct');
+  assert.equal(new Set(designs.map(x=>x.id)).size,12,'no SVG mask IDs collide at the loop seam');
+  assert(designs.every(x=>x.eyes===2),'the marquee uses the footer’s two spherical eye holes');
+  await marquee.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>document.querySelector('.grok-marquee')?.dataset.grokMotion==='running');
+  const rail=marquee.locator('.tags-group-wrapper');
+  assert.equal(await rail.evaluate(e=>getComputedStyle(e).animationName),'rowup');
+  assert.equal(await rail.evaluate(e=>getComputedStyle(e).animationPlayState),'running');
   await page.evaluate(()=>window.scrollTo(0,0));
-
-  assert.equal(await page.locator('#home-project-deck .swiper-slide:not(.swiper-slide-duplicate)').count(),2);
   const posters='#home-project-deck .swiper-slide:not(.swiper-slide-duplicate) img';
   assert.deepEqual(await page.locator(posters).evaluateAll(els=>els.map(img=>[img.closest('a').getAttribute('href'), img.getAttribute('src'), img.closest('a').getAttribute('aria-label').split('，')[0]])),[
    ['/projects/dramora/','/art/project-posters/dramora-editorial.webp','果幕 Dramora：黄果短剧第三方客户端'],
@@ -401,7 +404,8 @@ try{
  await quiet.goto(origin+'/');await quiet.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
  if(!empty)assert(await quiet.locator('.home-topic-list a').evaluateAll(links=>links.length===4&&links.every(link=>link.getBoundingClientRect().right<=innerWidth)));
  assert.equal(await quiet.locator('#home-project-deck').evaluate(e=>e.swiper.autoplay.running),false);
- assert(await quiet.locator('.home-grok-cast .home-grok-body').evaluateAll(els=>els.length===6&&els.every(el=>getComputedStyle(el).animationName==='none')));
+ await quiet.waitForFunction(()=>document.querySelector('.grok-marquee')?.dataset.grokMotion==='reduced');
+ assert.equal(await quiet.locator('.grok-marquee .tags-group-wrapper').evaluate(el=>getComputedStyle(el).animationName),'none');
 
  const quietBot=quiet.locator('.grokbot-mark');
  await quietBot.scrollIntoViewIfNeeded();

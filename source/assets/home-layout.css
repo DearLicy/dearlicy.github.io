@@ -10,6 +10,7 @@
 .dear-home .banners-title{position:absolute;top:clamp(24px,3.2vw,44px);left:clamp(20px,3vw,40px);z-index:2}
 .dear-home .banners-title-big{font-size:clamp(29px,2.8vw,43px);line-height:1.2}
 .dear-home .banners-title-small{margin-top:10px;letter-spacing:.1em}
+.dear-home #random-banner #skills-tags-group-all{left:34%;width:80%}
 .dear-home #random-hover:focus-visible{opacity:1;background:var(--anzhiyu-main)}
 .dear-home #home_top .categoryGroup{position:static;display:flex!important;flex-direction:row;width:100%;height:100%;gap:10px;margin:0}
 .dear-home #home_top .categoryItem{display:block;flex:1;min-width:0;height:100%;margin:0;border-radius:var(--home-radius);overflow:hidden}
@@ -57,6 +58,7 @@
  .dear-home #home_top #bannerGroup{height:auto;grid-template-rows:125px 40px;gap:5px}
  .dear-home #home_top .banners-title{inset:15px auto auto 20px}
  .dear-home .banners-title-big{font-size:24px}.dear-home .banners-title-small{margin-top:5px;font-size:10px}
+ .dear-home #random-banner #skills-tags-group-all{left:37%;transform:scale(.82);transform-origin:left center}
  .dear-home #home_top .categoryGroup{gap:5px}
  .dear-home #home_top .categoryButton{padding:0 12px}
  .dear-home #home_top .categoryButtonText{font-size:14px}
@@ -73,6 +75,7 @@
  .dear-home .home-topic-list a{padding-inline:9px;min-height:44px;font-size:14px}
 }
 @media(hover:none){.dear-home #random-banner:hover #random-hover{opacity:0;backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.dear-home .tags-group-wrapper{animation:none!important}}
 
 .dear-home .home-tab-marker{position:absolute;display:block;background:var(--anzhiyu-main);border-radius:20px;transform-origin:left center;pointer-events:none;z-index:-1}
 .dear-home .home-topic-list.is-sliding a[aria-current=true]{background:transparent}
@@ -81,6 +84,8 @@
 .dear-home #random-banner::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(95deg,var(--anzhiyu-card-bg) 17%,transparent 66%);pointer-events:none}
 .dear-home #random-banner #random-hover{z-index:3}
 @media(max-width:992px){
+ .dear-home #random-banner #skills-tags-group-all{position:absolute;left:43%;top:-36px;width:65%;transform:rotate(-23deg) scale(.54);transform-origin:18% 45%}
+ .dear-home #random-banner #skills-tags-group-all .tags-group-wrapper{margin-top:0}
  .dear-home #random-banner::before{background:linear-gradient(100deg,var(--anzhiyu-card-bg) 31%,transparent 70%)}
 }
 
@@ -120,6 +125,8 @@
  .dear-home #home_top .banners-title {top:2.9rem;left:3rem}
  .dear-home #home_top .banners-title-big {font-size:36px;line-height:1;font-weight:700;margin-bottom:8px}
  .dear-home #home_top .banners-title-small {font-size:12px;line-height:1;letter-spacing:normal;margin:8px 0 .5rem}
+ .dear-home #random-banner #skills-tags-group-all {position:static;left:auto;width:auto;transform:rotate(-30deg)}
+ .dear-home #random-banner #skills-tags-group-all .tags-group-wrapper {margin-top:7rem}
  .dear-home #random-banner::before {display:none}
  .dear-home #home_top .categoryGroup {height:24%;gap:0;justify-content:space-between;min-height:0}
  .dear-home #home_top .categoryItem {flex:0 1 auto;width:calc(33.3333% - .33rem);margin-inline-end:.5rem;transition:width .8s cubic-bezier(.65,.15,.37,1.19);border-radius:12px}
@@ -139,43 +146,21 @@
  .dear-home .home-actions .native-more i{font-size:16px}
 }
 
-/* Original six-character Grok Bot cast. Absolute art layer leaves the heading and link alone. */
-.dear-home #random-banner .home-grok-cast{position:absolute;inset:0 0 0 40%;z-index:0;pointer-events:none;isolation:isolate}
-.dear-home .home-grok-bot{position:absolute;width:var(--w,29%);height:auto;left:var(--x);top:var(--y);overflow:visible;transform:translate(-50%,-50%) rotate(var(--tilt));filter:drop-shadow(0 6px 7px rgb(29 23 48 / .17))}
-.dear-home .home-grok-mango{--x:20%;--y:28%;--w:31%;--tilt:-12deg;--loop:grok-mango-hop;--face:grok-mango-surprise;--t:7.4s;--delay:-.7s}
-.dear-home .home-grok-mint{--x:53%;--y:24%;--w:26%;--tilt:13deg;--loop:grok-mint-rock;--face:grok-mint-look;--t:8.6s;--delay:-2.1s}
-.dear-home .home-grok-lilac{--x:85%;--y:36%;--w:30%;--tilt:-9deg;--loop:grok-lilac-chuckle;--face:grok-lilac-smile;--t:6.7s;--delay:-3.2s}
-.dear-home .home-grok-coral{--x:23%;--y:76%;--w:27%;--tilt:15deg;--loop:grok-coral-preen;--face:grok-coral-side-eye;--t:9.1s;--delay:-4.2s}
-.dear-home .home-grok-blue{--x:54%;--y:72%;--w:32%;--tilt:-16deg;--loop:grok-blue-peek;--face:grok-blue-focus;--t:8.1s;--delay:-1.6s}
-.dear-home .home-grok-rose{--x:86%;--y:79%;--w:24%;--tilt:10deg;--loop:grok-rose-breathe;--face:grok-rose-yawn;--t:10.4s;--delay:-5.4s}
-.dear-home .home-grok-body,.dear-home .home-grok-face,.dear-home .home-grok-eye,.dear-home .home-grok-mouth{transform-box:fill-box;transform-origin:center;animation-play-state:paused}
-.dear-home .home-grok-body{animation:var(--loop) var(--t) var(--delay) ease-in-out infinite paused}
-.dear-home .home-grok-face{animation:var(--face) var(--t) var(--delay) ease-in-out infinite paused}
-.dear-home .home-grok-mint .eye-two{animation:grok-mint-wink var(--t) var(--delay) ease-in-out infinite paused}
-.dear-home .home-grok-rose .home-grok-mouth{animation:grok-rose-mouth var(--t) var(--delay) ease-in-out infinite paused}
-.dear-home .home-grok-mango .home-grok-mouth{animation:grok-mango-mouth var(--t) var(--delay) ease-in-out infinite paused}
-.dear-home .home-grok-cast.is-moving :is(.home-grok-body,.home-grok-face,.home-grok-eye,.home-grok-mouth){animation-play-state:running}
-@keyframes grok-mango-hop{0%,28%,51%,100%{transform:translateY(0)}34%{transform:translateY(-7%) rotate(9deg) scale(1.04)}41%{transform:translateY(2%) scale(1.08,.94)}}
-@keyframes grok-mango-surprise{0%,26%,54%,100%{transform:none}35%{transform:translateY(-5%) scale(1.04,1.2)}45%{transform:scaleY(.09)}49%{transform:scaleY(1)}}
-@keyframes grok-mango-mouth{0%,25%,53%,100%{transform:scale(.72)}35%,39%{transform:scale(1.32)}47%{transform:scaleY(.56)}}
-@keyframes grok-mint-rock{0%,23%,62%,100%{transform:none}35%,44%{transform:rotate(-12deg) translateX(-4%)}56%{transform:rotate(4deg)}}
-@keyframes grok-mint-look{0%,25%,64%,100%{transform:none}34%,49%{transform:translate(7%,-7%)}56%{transform:translate(-4%,2%)}}
-@keyframes grok-mint-wink{0%,42%,52%,100%{transform:scaleY(1)}45%,47%{transform:scaleY(.12)}}
-@keyframes grok-lilac-chuckle{0%,28%,64%,100%{transform:none}34%,46%,54%{transform:translateY(-4%) rotate(5deg)}40%,50%{transform:translateY(2%) rotate(-4deg)}}
-@keyframes grok-lilac-smile{0%,28%,65%,100%{transform:none}36%,49%{transform:translateY(-5%) scale(1.08,.74)}54%{transform:scale(1.05,.54)}}
-@keyframes grok-coral-preen{0%,28%,76%,100%{transform:none}42%,60%{transform:translate(3%,2%) rotate(-13deg)}66%{transform:rotate(5deg)}}
-@keyframes grok-coral-side-eye{0%,25%,74%,100%{transform:none}40%,61%{transform:translate(-10%,-1%) scaleY(.75)}65%{transform:translate(6%,0) scaleY(.52)}}
-@keyframes grok-blue-peek{0%,17%,75%,100%{transform:none}33%,53%{transform:translate(4%,-7%) rotate(12deg) scale(1.06)}62%{transform:translate(-3%,-2%) rotate(-5deg)}}
-@keyframes grok-blue-focus{0%,19%,76%,100%{transform:none}30%,42%{transform:translate(9%,-6%) scale(1,1.12)}49%{transform:translate(3%,0) scaleY(.1)}55%,65%{transform:translate(-8%,2%)}}
-@keyframes grok-rose-breathe{0%,100%{transform:none}26%{transform:translateY(3%) scale(1.03,.95)}51%{transform:translateY(-3%) rotate(5deg) scale(.98,1.04)}79%{transform:translateY(2%) rotate(-5deg)}}
-@keyframes grok-rose-yawn{0%,32%,73%,100%{transform:none}45%,60%{transform:translateY(4%) scaleY(1.17)}66%{transform:translateY(-4%) scaleY(.82)}}
-@keyframes grok-rose-mouth{0%,35%,75%,100%{transform:scale(.6,.68)}46%,58%{transform:scale(1.15,1.6)}68%{transform:scale(.95,.58)}}
+/* Restore the theme's slanted, seamless marquee; only its artwork changes. */
+.dear-home #random-banner .grok-marquee .tags-group-wrapper {animation-play-state:paused}
+.dear-home #random-banner .grok-marquee[data-grok-motion=running] .tags-group-wrapper {animation-play-state:running}
+.dear-home #random-banner .grok-marquee .tags-group-icon {
+  background:var(--grok-tile);box-shadow:0 7px 17px rgb(24 20 42 / .1);
+}
+.dear-home #random-banner .grok-marquee-bot {display:block;width:76px;height:76px;transform:rotate(18deg);pointer-events:none}
+[data-theme=dark] .dear-home #random-banner .grok-marquee .tags-group-icon {background:color-mix(in srgb,var(--grok-tile) 85%,#3a364a)}
+.dear-home #random-banner:has(.grok-marquee)::before {
+  display:block;background:linear-gradient(90deg,var(--anzhiyu-card-bg) 25%,transparent 63%);
+}
 @media(max-width:992px){
- .dear-home #random-banner .home-grok-cast{inset-inline-start:47%;max-width:265px;margin-inline-start:auto}
- .dear-home #random-banner:has(.home-grok-cast)::before{background:linear-gradient(90deg,var(--anzhiyu-card-bg) 37%,transparent 56%)}
+ .dear-home #random-banner:has(.grok-marquee)::before {background:linear-gradient(90deg,var(--anzhiyu-card-bg) 36%,transparent 65%)}
 }
-@media(max-width:355px){
- .dear-home #random-banner .home-grok-cast{inset-inline-start:51%}
- .dear-home #random-banner .banners-title-big{font-size:22px}
+@media(max-width:355px){.dear-home #random-banner .banners-title-big{font-size:22px}}
+@media(prefers-reduced-motion:reduce){
+ .dear-home #random-banner .grok-marquee .tags-group-wrapper {animation:none!important}
 }
-@media(prefers-reduced-motion:reduce){.dear-home .home-grok-cast *{animation:none!important}}

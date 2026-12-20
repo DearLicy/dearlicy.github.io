@@ -54,7 +54,7 @@
     const [yaw,pitch,roll,x,y,w,h]=pose;
     const angle=[Math.cos(yaw),Math.sin(yaw),Math.cos(pitch),Math.sin(pitch),Math.cos(roll),Math.sin(roll)];
     body.setAttribute('transform',`translate(${fmt(x)} ${fmt(y)}) scale(${fmt(w)} ${fmt(h)})`);
-    for(let i=0;i<2;i++)holes[i].setAttribute('d',renderEye(eyes[i],lid,smile,...angle));
+    for(let i=0;i<2;i++)holes[i].setAttribute('d',renderEye(eyes[i],Array.isArray(lid)?lid[i]:lid,smile,...angle));
   }
   if(typeof module!=='undefined'&&module.exports){module.exports={renderEye,eyes,poseAt,lidAt,rest,clips};return;}
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -97,7 +97,80 @@
     sync();
     dispose=()=>{observer.disconnect();stop();document.removeEventListener('visibilitychange',sync);reduced.removeEventListener('change',sync);};
   }
-  mount();
-  document.addEventListener('pjax:send',()=>dispose?.());
-  document.addEventListener('pjax:complete',mount);
+  let disposeMarquee;
+  const marqueeClips=[
+    ...clips,
+    {name:'wink',duration:3.6,keys:[[0,rest],[.74,[.29,-.27,-.44,0,.013,.955,.962]],[1.65,[.19,-.21,-.34,0,.005,.97,.97]],[3.6,rest]],blinks:[],wink:[.89,0]},
+    {name:'surprise',duration:3.9,keys:[[0,rest],[.66,[.16,-.20,-.35,0,.008,.97,.93]],[1.03,[.20,-.36,-.30,0,-.03,.94,1.04]],[2.22,[.32,-.30,-.32,0,-.015,.95,.99]],[3.9,rest]],blinks:[2.52],wide:[1,2.15]},
+  ];
+  function mountMarquee(){
+    disposeMarquee?.();disposeMarquee=undefined;
+    const rack=document.querySelector('#random-banner .grok-marquee');
+    if(!rack)return;
+    const groups=new Map();
+    for(const mark of rack.querySelectorAll('.grok-marquee-bot')){
+      const id=mark.dataset.grokVariant,body=mark.querySelector('.grokbot-body'),holes=[...mark.querySelectorAll('.grokbot-eye')];
+      if(!body||holes.length!==2)continue;
+      if(!groups.has(id))groups.set(id,{arts:[],clip:null,t:0,bag:[]});
+      groups.get(id).arts.push({mark,body,holes});
+    }
+    // Seed different expressions across the six designs; a repeated conveyor tile
+    // uses the same state as its twin so there is no jump at the loop seam.
+    const initial=marqueeClips.slice();
+    const shuffle=list=>{for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}return list;};
+    shuffle(initial);
+    const pick=group=>{
+      if(!group.bag.length){
+        group.bag=shuffle(marqueeClips.slice());
+        if(group.bag[0]===group.clip)[group.bag[0],group.bag[1]]=[group.bag[1],group.bag[0]];
+      }
+      group.clip=group.bag.shift();
+    };
+    for(const group of groups.values()){
+      group.clip=initial.shift()||marqueeClips[0];
+      group.t=group.clip.duration*(.18+Math.random()*.43);
+      group.bag=shuffle(marqueeClips.filter(c=>c!==group.clip));
+    }
+    const paint=group=>{
+      const {clip,t}=group;
+      let lid=lidAt(clip,t);
+      if(clip.wide&&t>clip.wide[0]&&t<clip.wide[1])lid*=1+.17*Math.sin(Math.PI*(t-clip.wide[0])/(clip.wide[1]-clip.wide[0]));
+      if(clip.wink){const [when,eye]=clip.wink,w=(t-when)/.32;if(w>=0&&w<=1){
+        const both=[lid,lid];both[eye]=lerp(lid,.06,Math.sin(w*Math.PI)**2);lid=both;
+      }}
+      const pose=poseAt(clip,t),smile=clip.smile&&t>=clip.smile[0]&&t<clip.smile[1];
+      for(const {mark,body,holes} of group.arts){mark.dataset.grokClip=clip.name;draw(body,holes,pose,lid,smile);}
+    };
+    for(const group of groups.values())paint(group);
+    let seen=false,frame=null,last=0;
+    function tick(now){
+      if(!last)last=now;
+      if(now-last>=37){
+        const step=Math.min(.08,(now-last)/1000);last=now;
+        for(const group of groups.values()){
+          group.t+=step;
+          if(group.t>=group.clip.duration){group.t-=group.clip.duration;pick(group);}
+          paint(group);
+        }
+      }
+      frame=requestAnimationFrame(tick);
+    }
+    const stop=()=>{if(frame!==null)cancelAnimationFrame(frame);frame=null;last=0;};
+    const sync=()=>{
+      const running=seen&&!document.hidden&&!reduced.matches;
+      rack.dataset.grokMotion=reduced.matches?'reduced':running?'running':'paused';
+      if(running&&frame===null)frame=requestAnimationFrame(tick);
+      else if(!running)stop();
+    };
+    const observer=new IntersectionObserver(([entry])=>{seen=entry.isIntersecting;sync();},{threshold:.02});
+    observer.observe(rack.closest('#random-banner')||rack);
+    document.addEventListener('visibilitychange',sync);
+    reduced.addEventListener('change',sync);
+    sync();
+    disposeMarquee=()=>{observer.disconnect();stop();document.removeEventListener('visibilitychange',sync);reduced.removeEventListener('change',sync);};
+  }
+  const mountBoth=()=>{mount();mountMarquee();};
+  mountBoth();
+  document.addEventListener('pjax:send',()=>{dispose?.();disposeMarquee?.();});
+  document.addEventListener('pjax:complete',mountBoth);
 })();

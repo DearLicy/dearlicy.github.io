@@ -15,7 +15,7 @@ hero.attr('aria-label','首页推荐');
 const asset=name=>'/assets/'+name+'?v='+createHash('sha256').update(fs.readFileSync('public/assets/'+name)).digest('hex').slice(0,12);
 hero.prepend($('<link>').attr({rel:'stylesheet',href:asset('home-layout.css')}));
 hero.find('#random-hover').attr({'aria-label':'随便逛逛：阅读随机文章',href:$('#recent-posts .recent-post-item .article-title').first().attr('href')||'/archives/'});
-hero.find('#skills-tags-group-all').replaceWith(renderHomeGrokBots());
+renderHomeGrokBots($,hero.find('#random-banner'));
 if(!hasArticles){
  hero.find('#random-hover').attr({'aria-label':'浏览朋友圈',href:'/fcircle/','data-friend-circle':'true'}).find('.bannerText').text('浏览朋友圈');
  const feed=$('#recent-posts');
