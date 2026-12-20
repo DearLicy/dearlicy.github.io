@@ -92,12 +92,33 @@ export function configureComments($,file){
  // Time-limited OAuth return proofs must be handed to the client on entry,
  // even if the reader never scrolls far enough for the theme's lazy observer.
  const lazy="if (true) anzhiyu.loadComment(document.getElementById('giscus-wrap'), loadGiscus)";
- code=replaceOnce(code,lazy,`const oauthReturn = new URLSearchParams(location.hash.slice(1)).has('giscus_code');
-    if (oauthReturn) {
-      loadGiscus();
-      requestAnimationFrame(() => document.getElementById('post-comment')?.scrollIntoView({block:'start', behavior:'instant'}));
+ code=replaceOnce(code,'  const loadGiscus = () => {',`  const wrap = document.getElementById('giscus-wrap');
+  const pathname = location.pathname;
+  const oauthReturn = new URLSearchParams(location.hash.slice(1)).has('giscus_code');
+  const loadGiscus = () => {
+    if (!wrap?.isConnected || wrap.querySelector('script[data-repo]')) return;`);
+ code=replaceOnce(code,"    document.getElementById('giscus-wrap').appendChild(ele)",`    if (oauthReturn) {
+      // AnZhiYu's article TOC also changes the fragment while scrolling. Let
+      // the async auth loader consume the original fragment before any such update.
+      const updateAnchor = anzhiyu.updateAnchor;
+      const protectAnchor = (...args) => {
+        if (!wrap.isConnected || location.pathname !== pathname ||
+            !new URLSearchParams(location.hash.slice(1)).has('giscus_code')) return updateAnchor(...args);
+      };
+      anzhiyu.updateAnchor = protectAnchor;
+      const restore = () => {
+        if (anzhiyu.updateAnchor === protectAnchor) anzhiyu.updateAnchor = updateAnchor;
+      };
+      ele.addEventListener('load', () => {
+        restore();
+        if (wrap.isConnected && location.pathname === pathname)
+          document.getElementById('post-comment')?.scrollIntoView({block:'start', behavior:'instant'});
+      }, {once:true});
+      ele.addEventListener('error', restore, {once:true});
     }
-    else anzhiyu.loadComment(document.getElementById('giscus-wrap'), loadGiscus)`);
+    wrap.appendChild(ele)`);
+ code=replaceOnce(code,lazy,`if (oauthReturn) loadGiscus()
+    else anzhiyu.loadComment(wrap, loadGiscus)`);
  code=replaceOnce(code,'    else loadGiscus()','');
  scripts.text(code);
  wrap.attr('data-discussion-provider','worker');

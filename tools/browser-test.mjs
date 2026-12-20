@@ -99,11 +99,25 @@ if (mode==='worker') {
   const article=origin+'/posts/publishing/';
   await page.goto(article);
   assert.equal(await page.locator('#giscus-wrap script[data-repo]').count(),0);
+  await page.unroute(worker+'/client.js');
+  let releaseLoader, loaderRequested;
+  const waitForExecution=new Promise(resolve=>{releaseLoader=resolve});
+  const waitForRequest=new Promise(resolve=>{loaderRequested=resolve});
+  await page.route(worker+'/client.js',async r=>{
+    loaderRequested();
+    await waitForExecution;
+    await r.fulfill({contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},body:
+      `document.currentScript.dataset.observedCallback=String(new URLSearchParams(location.hash.slice(1)).has('giscus_code'));history.replaceState(history.state,'',location.pathname);`});
+  });
   await page.route(worker+'/__contract_return',r=>r.fulfill({status:302,headers:{location:article+'#giscus_code=fixture-only'}}));
-  await page.goto(worker+'/__contract_return');
-  await page.frameLocator('#giscus-wrap iframe.giscus-frame').locator('#messages').waitFor();
+  await page.goto(worker+'/__contract_return',{waitUntil:'domcontentloaded'});
+  try{
+    await Promise.race([waitForRequest,page.waitForFunction(()=>document.querySelector('#giscus-wrap script[data-repo]'))]);
+    await page.evaluate(()=>anzhiyu.updateAnchor('#would-clobber-the-callback'));
+    assert.equal(new URL(page.url()).hash,'#giscus_code=fixture-only');
+  }finally{releaseLoader()}
+  await page.locator('#giscus-wrap script[data-observed-callback="true"]').waitFor({state:'attached'});
   assert.equal(await page.locator('#giscus-wrap script[data-repo]').count(),1);
-  assert.equal(await page.locator('#giscus-wrap iframe.giscus-frame').count(),1);
   await page.close();
  }
  console.log('OAuth return mounts comments without a visibility callback on desktop and phone');
