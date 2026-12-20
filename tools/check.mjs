@@ -1,7 +1,7 @@
 import {parseFriendFeed} from './friend-feeds.mjs';
 import {mode,origin,stock,worker,themes,previewKey,legacyNoticeInSearch} from './comment-provider.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
-const root='public',site='https://dearlicy.github.io';const routes=['','lab/grokbot/','posts/grok-bot-icon-tutorial/','art/grok-tutorial/cover.jpg','art/grok-tutorial/eye-projection.svg','about/','privacy/','comments/','projects/','projects/dramora/','projects/jmora/','tags/','archives/','categories/','link/','fcircle/','essay/','404.html','atom.xml','sitemap.xml','search.xml','assets/comment-shell.css','assets/profile-card.css','assets/friend-circle.css','art/akucb.png','art/dramora-app.png','art/jmora-app.png','assets/giscus-anzhiyu-light.css','assets/giscus-anzhiyu-dark.css','robots.txt','.nojekyll'];
+const root='public',site='https://dearlicy.github.io';const routes=['','lab/grokbot/','posts/grok-bot-icon-tutorial/','art/grok-tutorial/cover.jpg','art/grok-tutorial/header.svg','art/grok-tutorial/eye-projection.svg','about/','privacy/','comments/','projects/','projects/dramora/','projects/jmora/','tags/','archives/','categories/','link/','fcircle/','essay/','404.html','atom.xml','sitemap.xml','search.xml','assets/comment-shell.css','assets/profile-card.css','assets/friend-circle.css','art/akucb.png','art/dramora-app.png','art/jmora-app.png','assets/giscus-anzhiyu-light.css','assets/giscus-anzhiyu-dark.css','robots.txt','.nojekyll'];
 function exists(str){return fs.existsSync(path.join(root,str))||fs.existsSync(path.join(root,str,'index.html'))}for(const route of routes)assert(exists(route),route);
 assert(fs.readFileSync(root+'/favicon.ico').equals(fs.readFileSync('source/favicon.ico')),'root ICO is the DearLicy icon');
 const pages=fs.readdirSync(root,{recursive:true}).filter(x=>x.endsWith('.html'));const broken=new Set();for(const file of pages){const html=fs.readFileSync(path.join(root,file),'utf8'),$=load(html);
@@ -14,6 +14,8 @@ if(file==='lab/grokbot/index.html'){
  continue;
 }
 if(file==='posts/grok-bot-icon-tutorial/index.html'){
+ assert.equal($('#post-top-bg').attr('src'),'/art/grok-tutorial/header.svg','article hero must not reuse the lettered cover');
+ assert.match($('meta[property="og:image"]').attr('content')||'', /\/art\/grok-tutorial\/cover\.jpg$/, 'sharing still uses the editorial cover');
  const frame=$('#article-container iframe[src="/lab/grokbot/"]');
  assert.equal(frame.length,1,'tutorial embeds the interactive lab');
  assert.equal(frame.attr('sandbox'),'allow-scripts allow-downloads','lab sandbox');

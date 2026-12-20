@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="640" viewBox="0 0 1600 640">
+  <defs>
+    <radialGradient id="field" cx="76%" cy="41%" r="74%">
+      <stop stop-color="#282f3b"/>
+      <stop offset="1" stop-color="#0d1016"/>
+    </radialGradient>
+    <radialGradient id="bot" cx="32%" cy="19%" r="78%">
+      <stop stop-color="#444a55"/>
+      <stop offset=".52" stop-color="#20242d"/>
+      <stop offset="1" stop-color="#101219"/>
+    </radialGradient>
+    <mask id="eyes" maskUnits="userSpaceOnUse" x="-1.1" y="-1.1" width="2.2" height="2.2" style="mask-type:luminance">
+      <rect x="-1.1" y="-1.1" width="2.2" height="2.2" fill="white"/>
+      <path d="M-.29 -.36Q-.34 -.34 -.32 -.28L-.24 -.12Q-.21 -.07 -.15 -.1Q-.11 -.13 -.14 -.19L-.22 -.32Q-.25 -.38 -.29 -.36ZM.19 -.54Q.14 -.51 .17 -.45L.25 -.30Q.28 -.25 .33 -.28Q.37 -.31 .34 -.37L.26 -.51Q.23 -.56 .19 -.54Z"/>
+    </mask>
+  </defs>
+  <path fill="url(#field)" d="M0 0h1600v640H0z"/>
+  <g transform="translate(1110 315) rotate(-16)" fill="none" stroke="#414956" stroke-opacity=".48">
+    <ellipse rx="490" ry="142"/>
+    <ellipse rx="490" ry="230"/>
+    <circle r="258"/>
+    <circle r="283" stroke-dasharray="1 7"/>
+    <path d="M-545 0H545M0-370V370" stroke-dasharray="3 9"/>
+  </g>
+  <g transform="translate(1110 315) scale(173)">
+    <circle r="1.003" fill="none" stroke="#414854" stroke-width=".005"/>
+    <circle r="1" fill="url(#bot)" mask="url(#eyes)"/>
+  </g>
+</svg>

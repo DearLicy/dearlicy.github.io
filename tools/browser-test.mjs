@@ -315,6 +315,14 @@ try{
  await stubProvider(tutorial,providerOrigin);
  const labPage=origin+'/lab/grokbot/';
  await tutorial.goto(origin+'/posts/grok-bot-icon-tutorial/');
+ const hero=tutorial.locator('#post-top-bg');
+ assert.equal(await hero.getAttribute('src'),'/art/grok-tutorial/header.svg','mobile uses the independent, text-free header');
+ await tutorial.waitForFunction(()=>document.querySelector('#post-top-bg')?.naturalWidth>0);
+ const heading=tutorial.locator('#post-info .post-title');
+ await heading.waitFor({state:'visible'});
+ const headlineRect=await heading.boundingBox();
+ const heroRect=await tutorial.locator('#page-header').boundingBox();
+ assert(headlineRect && heroRect && headlineRect.x>=0 && headlineRect.x+headlineRect.width<=390 && headlineRect.y+headlineRect.height<=heroRect.y+heroRect.height,'full article title stays inside the mobile header');
  const embed=tutorial.locator('#article-container iframe[src="/lab/grokbot/"]');
  assert.equal(await embed.getAttribute('title'),'Grok Bot 图标交互实验室：姿态、眼孔、轮廓与关键帧');
  assert.equal(await embed.getAttribute('sandbox'),'allow-scripts allow-downloads');

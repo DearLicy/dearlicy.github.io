@@ -12,7 +12,7 @@ tags:
   - Grok Bot
 description: 从空白 SVG 做一个 Grok Bot 风格图标：拆解凸包、挤出与放样，用可操作实验验证球面眼孔、转头遮挡、眨眼和待机动画，附代码、导出与网站接入方法。
 cover: /art/grok-tutorial/cover.jpg
-top_img: /art/grok-tutorial/cover.jpg
+top_img: /art/grok-tutorial/header.svg
 ---
 
 做这个图标时，我第一版把两只白眼一起平移，再给圆形加上轻弹。它确实动了，但一转头就像两张贴纸在滑。最有用的改动不是再加几段动画，而是把眼睛变成**球面上的透明孔**：朝向你的一只更宽，转远的一只变细，再转一点会被球体本身挡住。
