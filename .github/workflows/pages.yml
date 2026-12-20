@@ -25,6 +25,7 @@ jobs:
       - name: Verify CF node launcher Worker
         run: |
           node workers/cf-node-launcher/build.mjs
+          node workers/cf-node-launcher/build-pages.mjs
           git diff --exit-code -- workers/cf-node-launcher/worker.js
           node --test workers/cf-node-launcher/test/worker.test.mjs
       - name: Verify desktop and phone viewports in runner Chrome

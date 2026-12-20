@@ -1,4 +1,4 @@
-// Minimal zero-dependency ISO/IEC 18004 QR Code (ECC Level L, Versions 1-14, Byte mode) SVG generator.
+// Minimal zero-dependency ISO/IEC 18004 QR Code (ECC Level L, Versions 1-14, Byte mode) SVG generator for the blog launcher page.
 (function (global) {
   'use strict';
 

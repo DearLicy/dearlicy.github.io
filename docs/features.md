@@ -11,14 +11,14 @@
 | 互斥选项 | 使用本地搜索而非 Algolia / DocSearch；使用 medium-zoom 而非 Fancybox；首页采用原生 TodayCard 结构并仅加入两个真实项目；项目轮播不叠加第二个轮播库；不同时启用竞争评论系统或数学引擎。 |
 | 讨论 | 每篇文章和 `/comments/` 加载本站自托管 Giscus 表单，按 pathname 严格匹配本仓库 `Announcements` 分类，评论、回复和反应仍保存在 GitHub Discussions。支持 `hosted`、`preview`、`worker` 三种模式，当前仓库配置为 `worker`；首页、分类和其他资料页不加载评论，嵌入失败时保留真实讨论区链接。仓库 `giscus.json` 只允许默认 Pages 域名。 |
 | 友链与朋友圈 | 友人帐通过 GitHub Issue 表单收集申请，Actions 抓取公开站点元信息并生成待审预览，人工批准后才写入仓库；每周巡检只报告异常，不自动下架。朋友圈页面与 RSS / Atom 读取框架已存在，当前 `friend-circle.json` 为空，因此展示真实空态，不编造动态。 |
-| 节点部署工具 | `/lab/cf-node-launcher/` 将上游 `cf-node-launcher` 的部署、恢复、KV 热更新、域名绑定、订阅导出、二维码、快捷订阅与 ProxyIP 快照筛选集成到独立单页。Token 仅存当前页面内存，由无状态 Worker 转发到 Cloudflare API；部署完成后提醒并给出官方入口删除 Token。详见 [`docs/cf-node-launcher.md`](cf-node-launcher.md)。 |
+| 节点部署工具 | `/lab/cf-node-launcher/` 将上游 `cf-node-launcher` 的部署、恢复、KV 热更新、域名绑定、订阅导出、二维码、快捷订阅与 ProxyIP 快照筛选集成到安知鱼主题内的博客工具页，复用博客导航、背景、页脚、亮暗主题、原生页面标题与 PJAX，并采用与分类页、项目页一致的无整页背景框布局和 12px 内容卡片。Token 仅存当前页面内存，由与上游一致的无状态 Cloudflare Pages 函数（`_worker.js`）转发到 Cloudflare API；部署完成后提醒并给出官方入口删除 Token。详见 [`docs/cf-node-launcher.md`](cf-node-launcher.md)。 |
 | 需要内容或账号 | 设备清单、番剧与个人音乐未开启；打赏仅使用站主提供的微信 / 支付宝收款码，并通过主题原生中控台和文章入口打开。广告、访问统计、访客画像、AI 摘要、在线 IM、对象存储未接通，不使用示例密钥。静态页面不代管 GitHub 用户或邮箱。 |
 
 静态构建固定所有直接依赖，核心库、图片和图标本地提供。不可用的第三方写入服务不应阻止现有文章显示。构建后处理详见 `tools/finalize.mjs`：只处理上游硬编码 CDN、示例收款卡、空态与可访问性，不替换主题模板。
 
 ## 评论与讨论
 
-评论界面保留安知鱼 1.7.1 的标题、图标与定位。`worker` 模式下，浏览器从独立评论 Worker 加载自托管 Giscus 表单，继续使用 GitHub 官方授权和 GitHub Discussions 存储；亮暗主题通过 Giscus 官方 `data-theme` 配置。评论 Worker 与节点部署 Worker 相互独立，不共享存储或凭据。切换、验收和回滚见 [`docs/comment-provider.md`](comment-provider.md)。
+评论界面保留安知鱼 1.7.1 的标题、图标与定位。`worker` 模式下，浏览器从独立评论 Worker 加载自托管 Giscus 表单，继续使用 GitHub 官方授权和 GitHub Discussions 存储；亮暗主题通过 Giscus 官方 `data-theme` 配置。评论 Worker 与节点部署 Pages API 相互独立，不共享存储或凭据。切换、验收和回滚见 [`docs/comment-provider.md`](comment-provider.md)。
 
 ## 首页对照清单
 
@@ -35,9 +35,9 @@
 
 ## 工具实验室
 
-站点有两个独立工具页，都不套用 Hexo 主题、PJAX、评论或打赏 UI：
+站点有两个工具入口，呈现方式不同：
 
-- `/lab/grokbot/`：无第三方依赖的 Grok Bot 图标交互实验室，展示球面眼孔投影、轮廓凸包、表情与关键帧，可嵌入教程或独立打开。
-- `/lab/cf-node-launcher/`：CF 节点部署单页，导航入口位于顶部「工具」组与「探索」菜单，并强制新标签打开。前端样式与逻辑全部本地提供，不加载第三方 CDN 脚本；二维码由本地零依赖 SVG 生成器绘制。在线版保留部署、恢复、KV 热更新、自定义域名、快捷订阅和 ProxyIP 定时快照筛选；任意目标端口扫描和边缘节点测速在在线版关闭，节点测速改为浏览器本地 HTTPS 探测。
+- `/lab/grokbot/`：无第三方依赖的 Grok Bot 图标交互实验室，使用独立完整文档，不套用 Hexo 主题、PJAX、评论或打赏 UI；展示球面眼孔投影、轮廓凸包、表情与关键帧，可嵌入教程或独立打开。
+- `/lab/cf-node-launcher/`：安知鱼主题内的 CF 节点部署工具页，导航入口位于顶部「工具」组与「探索」菜单，同标签打开并支持 PJAX。页面保留博客导航、背景、页脚、亮暗主题、原生 `.page-title`、主题变量与 12px 内容卡片，采用与分类页、项目页一致的无整页背景框布局，并与评论区和侧栏隔离；前端样式与逻辑全部本地提供，不加载第三方 CDN 脚本，二维码由本地零依赖 SVG 生成器绘制。在线版保留部署、恢复、KV 热更新、自定义域名、快捷订阅和 ProxyIP 定时快照筛选；任意目标端口扫描和边缘节点测速在在线版关闭，节点测速改为浏览器本地 HTTPS 探测。
 
-完整架构、Token 隐私边界、Worker 部署和常见问题见 [`docs/cf-node-launcher.md`](cf-node-launcher.md)、[`workers/cf-node-launcher/README.md`](../workers/cf-node-launcher/README.md) 与 [`source/privacy/index.md`](../source/privacy/index.md)。
+完整架构、Token 隐私边界、Pages API 部署和常见问题见 [`docs/cf-node-launcher.md`](cf-node-launcher.md)、[`workers/cf-node-launcher/README.md`](../workers/cf-node-launcher/README.md) 与 [`source/privacy/index.md`](../source/privacy/index.md)。

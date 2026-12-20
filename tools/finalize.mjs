@@ -60,20 +60,29 @@ const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
 const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
 const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
 const friendPosts=await loadFriendPosts();
-const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','reward-console.js','grok-palette.css','a11y.css','project-pages.css','category-pages.css'].map(name=>{
+const friendAssets=Object.fromEntries(['friend-links-native.css','friend-links-native.js','about-profile.css','site-support.css','reward-console.js','grok-palette.css','a11y.css','project-pages.css','category-pages.css','cf-node-launcher.css','cf-node-launcher.js','cf-node-launcher-qrcode.js'].map(name=>{
  const version=createHash('sha256').update(fs.readFileSync(dest('assets/'+name))).digest('hex').slice(0,12);
  return [name,'/assets/'+name+'?v='+version];
 }));
 const recentCard=sample?load(fs.readFileSync(sample,'utf8'))('.card-recent-post').first().toString():'';
 for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.html'))){
   if(file==='lab/grokbot/index.html')continue; // The dependency-free lab has its own complete document.
-  if(file==='lab/cf-node-launcher/index.html')continue; // Standalone tool page with its own complete document.
   let html=fs.readFileSync(dest(file),'utf8');const $=load(html,{decodeEntities:false});
   $('meta[name=viewport]').attr('content','width=device-width, initial-scale=1');
   // Full navigation is required: the self-contained demo does not have Hexo PJAX roots.
   $('a[href="/lab/grokbot/"],a[href^="/lab/grokbot/#"]').attr({target:'_blank',rel:'noopener noreferrer','data-no-instant':''});
-  $('a[href="/lab/cf-node-launcher/"],a[href^="/lab/cf-node-launcher/#"]').attr({target:'_blank',rel:'noopener noreferrer','data-no-instant':''});
   $('head link[href="/assets/a11y.css"]').attr('href',friendAssets['a11y.css']);
+  // Load CountUp before PJAX can mount /about/, whose inline script calls it on pjax:complete.
+  if(!$('script[src="/pluginsSrc/anzhiyu-theme-static/countup/countup.js"]').length){
+    $('head').append($('<script>').attr({defer:'',src:'/pluginsSrc/anzhiyu-theme-static/countup/countup.js'}));
+  }
+  // Keep the embedded launcher available when the visitor arrives through PJAX.
+  $('head').append(
+    $('<link>').attr({rel:'stylesheet',href:friendAssets['cf-node-launcher.css']}),
+    $('<meta>').attr({name:'cf-launcher-api',content:'https://dearlicy-edge-kit.pages.dev'}),
+    $('<script>').attr({defer:'',src:friendAssets['cf-node-launcher-qrcode.js']}),
+    $('<script>').attr({defer:'',src:friendAssets['cf-node-launcher.js']})
+  );
   $('script[src="/js/utils.js"]').attr('src','/js/utils.js?v=essay-swiper-ready');
   $('head link[rel="icon"],head link[rel="shortcut icon"],head link[rel="apple-touch-icon"]').remove();
   $('head').append('<link rel="icon" type="image/png" sizes="32x32" href="/art/brand/icon-32.png"><link rel="icon" type="image/svg+xml" href="/art/brand/dearlicy.svg"><link rel="apple-touch-icon" sizes="180x180" href="/art/brand/apple-touch-icon.png">');
@@ -114,6 +123,10 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   if($('#content-inner').length&&!$('#recent-posts,#post').length){
     $('#content-inner').addClass('hide-aside');
     $('#aside-content,#hide-aside-btn').remove();
+  }
+  if(file==='lab/cf-node-launcher/index.html'){
+    $('#content-inner').addClass('cf-node-launcher-layout');
+    $('#page').addClass('cf-node-launcher-page');
   }
   if(file==='link/index.html')renderFriendLinks($,friendPosts);
   profileCard.find('.author-info__description').remove();

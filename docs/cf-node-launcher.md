@@ -2,19 +2,19 @@
 
 在线入口：[`/lab/cf-node-launcher/`](https://dearlicy.github.io/lab/cf-node-launcher/)
 
-这是基于上游 [`0xkaka/cf-node-launcher`](https://github.com/0xkaka/cf-node-launcher)（MIT）改造的博客单页工具。它把 EdgeTunnel 的 Cloudflare Pages 部署、项目恢复、KV 热更新、订阅导出和自定义域名绑定收进一个页面，不需要自己的 VPS，也不强制绑定自有域名。
+这是基于上游 [`0xkaka/cf-node-launcher`](https://github.com/0xkaka/cf-node-launcher)（MIT）改造的安知鱼主题内嵌工具页。它把 EdgeTunnel 的 Cloudflare Pages 部署、项目恢复、KV 热更新、订阅导出和自定义域名绑定收进博客中的一个页面，不需要自己的 VPS，也不强制绑定自有域名。页面保留博客导航、背景、页脚、亮暗主题与 PJAX，不再作为独立 HTML 文档打开。
 
-页面本体由 GitHub Pages 静态托管；需要访问 Cloudflare API 的请求由独立的无状态 Cloudflare Worker 转发。Token 只在用户当前页面内存和单次 HTTPS 请求中出现，不写入仓库、KV、数据库、浏览器存储或应用日志。
+页面本体由 GitHub Pages 静态托管；需要访问 Cloudflare API 的请求由独立的无状态 **Cloudflare Pages Advanced Mode 函数（`_worker.js`）** 转发，和上游在线版的实现方式一致，不使用 `workers.dev` 的独立 Worker。Token 只在用户当前页面内存和单次 HTTPS 请求中出现，不写入仓库、KV、数据库、浏览器存储或应用日志。
 
 ## 架构与职责
 
 ```text
-浏览器（GitHub Pages 上的独立工具单页）
+浏览器（GitHub Pages 上的安知鱼博客内嵌工具页）
   ├─ 本地完成：二维码、Clash / sing-box / Base64 导出、浏览器本地节点测速
   └─ 单次 HTTPS 请求（携带当前页面内存中的 Token）
         │
         ▼
-无状态 Cloudflare Worker（只做来源校验与 Cloudflare API 转发）
+无状态 Cloudflare Pages 函数 `_worker.js`（只做来源校验与 Cloudflare API 转发）
         │
         ▼
 Cloudflare 官方 API
@@ -24,10 +24,10 @@ Cloudflare 官方 API
 
 | 部分 | 位置 | 职责 |
 | --- | --- | --- |
-| 工具单页 | `source/lab/cf-node-launcher/` | 完整独立的 HTML、CSS、JavaScript 和本地二维码生成器；不依赖主题 DOM、PJAX、评论或第三方 CDN |
-| 部署 API Worker | `workers/cf-node-launcher/` | 校验来源、转发 Cloudflare API、生成部署与恢复结果；无 KV / D1 / R2 绑定 |
+| 工具页 | `source/lab/cf-node-launcher/index.md` + `source/assets/cf-node-launcher*` | 作为 Hexo 页面渲染在安知鱼主题内，复用博客导航、背景、页脚、亮暗主题与原生 `.page-title`，采用与分类页、项目页一致的无整页背景框布局和 12px 内容卡片，并支持 PJAX；脚本和二维码生成器全部本地提供 |
+| 部署 API | `workers/cf-node-launcher/` | Cloudflare Pages Advanced Mode `_worker.js`；校验来源、转发 Cloudflare API、生成部署与恢复结果；无 KV / D1 / R2 绑定 |
 | EdgeTunnel 模板 | `workers/cf-node-launcher/src/edgetunnel_worker.js` | 部署到用户自己 Pages 项目的 Worker 脚本 |
-| 构建产物 | `workers/cf-node-launcher/worker.js` | 由 `build.mjs` 将模板、EdgeTunnel 和默认入口合并生成，`wrangler.toml` 直接部署此文件 |
+| 构建产物 | `workers/cf-node-launcher/worker.js`、`pages-dist/_worker.js` | `build.mjs` 生成 API 源码，`build-pages.mjs` 再生成 Pages 直传目录（`_worker.js` + `index.html` + `robots.txt`） |
 
 节点最终运行在**用户自己的 Cloudflare 账户**里。博客只提供页面与 API 转发，不托管用户节点，也不持有用户 Cloudflare 凭据。
 
@@ -44,15 +44,15 @@ Cloudflare 官方 API
 | 自定义域名 | 保留。为已托管在 Cloudflare 的域名绑定 Pages 域名并创建 CNAME，再检查 `/health` 连通性 |
 | 已有节点快捷订阅 | 保留。输入域名与 UUID 即可离线生成订阅和二维码，不读取 Token |
 | ProxyIP 快照筛选 | 保留。读取上游定时真探针快照并按地区筛选；页面明确标注共享出口风险 |
-| 任意目标端口探测 | **在线版关闭** `POST /api/screen-proxyips`，避免把公共 Worker 变成端口扫描或 SSRF 入口；需要检测自己的候选列表时，在本机运行上游项目 |
-| Worker 边缘节点测速 | **在线版关闭** `POST /api/test-nodes`；节点测速改由浏览器直接发起 HTTPS 可达性探测，更接近用户本地网络 |
+| 任意目标端口探测 | **在线版关闭** `POST /api/screen-proxyips`，避免把公共 Pages API 变成端口扫描或 SSRF 入口；需要检测自己的候选列表时，在本机运行上游项目 |
+| 边缘节点测速 | **在线版关闭** `POST /api/test-nodes`；节点测速改由浏览器直接发起 HTTPS 可达性探测，更接近用户本地网络 |
 
-本地节点测速并发为 6、单个超时 3.5 秒，使用 `fetch(..., { mode: 'no-cors' })` 只判断请求是否完成，因此可能受 IP 入口证书校验影响。它只是可达性参考，不代表节点协议一定可用；测速由浏览器直接连接节点入口，不经过博客 Worker，也不携带 Token，但这些入口可以看到用户的网络 IP。
+本地节点测速并发为 6、单个超时 3.5 秒，使用 `fetch(..., { mode: 'no-cors' })` 只判断请求是否完成，因此可能受 IP 入口证书校验影响。它只是可达性参考，不代表节点协议一定可用；测速由浏览器直接连接节点入口，不经过本站 Pages API，也不携带 Token，但这些入口可以看到用户的网络 IP。
 
 ## Token 与隐私边界
 
-- **只在页面内存中保存。** Token 仅存在于当前页面的 JavaScript 状态和密码输入框；刷新页面、点击「重新开始」或「仅清除本页内存中的 Token」后即被清空。页面只在 `localStorage` 保存亮暗主题偏好，不保存 Token、UUID 或节点配置。
-- **不落盘、不记录、不回显。** Worker 不绑定持久化存储，不记录请求体，错误响应也不会回显 Token。Token 随单次请求经 HTTPS 到达 Worker 后，由 Worker 放入 `Authorization: Bearer` 请求头转发给 Cloudflare 官方 API。
+- **只在页面内存中保存。** Token 仅存在于当前页面的 JavaScript 状态和密码输入框；刷新页面、点击「重新开始」、离开工具页或点击「仅清除本页内存中的 Token」后即被清空。工具页跟随博客的 `html[data-theme]`，不单独保存主题偏好，也不保存 Token、UUID 或节点配置。
+- **不落盘、不记录、不回显。** Pages API 不绑定持久化存储，不记录请求体，错误响应也不会回显 Token。Token 随单次请求经 HTTPS 到达 Pages 函数后，由它放入 `Authorization: Bearer` 请求头转发给 Cloudflare 官方 API。
 - **来源白名单。** 所有 `POST /api/*` 都要求允许的 `Origin` 和 JSON 请求体，默认只允许 `https://dearlicy.github.io`；没有通配符 CORS。`GET /api/health` 与订阅生成不读取 Token。
 - **域名探测收敛。** `/api/check-domain` 对非 `*.pages.dev` 域名要求提供 Token，并先确认该域名属于指定 Pages 项目，再请求 `/health`，不提供任意主机探测入口。
 - **部署完成提醒删除。** 部署成功后页面显示 Token 删除提醒卡，提供与创建 Token 相同的 [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) 官方入口、确认勾选和清除本页内存按钮。删除 Token 只撤销后续管理权限，不会停止已部署的节点。
@@ -61,37 +61,38 @@ Cloudflare 官方 API
 
 公开 ProxyIP 是共享出口，只对套了 Cloudflare 的站点生效，且会轮换。它不适合登录银行、支付或高风控账号；需要稳定出口时，应配置自己的 SOCKS5 / HTTP 落地。
 
-## 部署 Worker
+## 部署 Pages API
 
 需要 Cloudflare 账号、Node 24 和可用的 Wrangler。首次部署：
 
 ```bash
-# 从仓库根目录生成并测试 Worker
+# 从仓库根目录生成并测试 Pages API
 node workers/cf-node-launcher/build.mjs
+node workers/cf-node-launcher/build-pages.mjs
 node --test workers/cf-node-launcher/test/worker.test.mjs
 
 # 登录并部署
 cd workers/cf-node-launcher
 npx wrangler login
-npx wrangler deploy --config wrangler.toml
+npx wrangler pages deploy
 ```
 
 默认名称和地址：
 
 ```text
-dearlicy-cf-node-launcher
-https://dearlicy-cf-node-launcher.dearlicy.workers.dev
+dearlicy-edge-kit
+https://dearlicy-edge-kit.pages.dev
 ```
 
-页面通过 `source/lab/cf-node-launcher/index.html` 中的元信息定位 Worker：
+`tools/finalize.mjs` 会把以下元信息注入所有生成页面的 `<head>`，供主题内工具页在直接访问和 PJAX 进入时定位 Pages API：
 
 ```html
-<meta name="cf-launcher-api" content="https://dearlicy-cf-node-launcher.dearlicy.workers.dev">
+<meta name="cf-launcher-api" content="https://dearlicy-edge-kit.pages.dev">
 ```
 
-修改 Worker 名称或绑定自定义域名后，要同步修改这个地址。Worker 与评论服务是两个独立部署，地址和凭据互不共用。
+修改 Pages 项目名称或绑定自定义域名后，要同步修改 `tools/finalize.mjs` 中的这个地址。Pages API 与评论 Worker 是两个独立部署，地址和凭据互不共用。
 
-默认环境变量见 `workers/cf-node-launcher/wrangler.toml`：
+Pages 项目的默认环境变量见 `workers/cf-node-launcher/wrangler.toml`：
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -100,7 +101,7 @@ https://dearlicy-cf-node-launcher.dearlicy.workers.dev
 
 如果以后给博客绑定自定义域名，把新来源追加到 `ALLOWED_ORIGINS`；本地调试不要修改线上默认值。
 
-GitHub Actions 只执行 Worker 构建、生成文件一致性检查和单元测试，不需要、也不持有 Cloudflare 部署凭据。Worker 上线仍需维护者手动部署一次。
+GitHub Actions 只执行构建、生成文件一致性检查和单元测试，不需要、也不持有 Cloudflare 部署凭据。Pages API 上线仍需维护者手动部署一次。
 
 ## 本地预览
 
@@ -112,20 +113,23 @@ npm run build
 python3 -m http.server 4000 --directory public
 ```
 
-再启动本地 Worker，并把本地页面来源加入白名单：
+再启动本地 Pages API，并把本地页面来源加入白名单：
 
 ```bash
-npx wrangler dev --config workers/cf-node-launcher/wrangler.toml \
-  --var ALLOWED_ORIGINS:https://dearlicy.github.io,http://localhost:4000
+node workers/cf-node-launcher/build-pages.mjs
+cd workers/cf-node-launcher
+npx wrangler pages dev pages-dist --port 8787 \
+  --binding ALLOWED_ORIGINS=https://dearlicy.github.io,http://localhost:4000
 ```
 
-本地 Worker 默认监听 `http://localhost:8787`。验证本地接口时，可临时把页面中的 `meta[name="cf-launcher-api"]` 指向本地地址，或使用浏览器测试里的请求拦截；不要把临时地址提交到仓库。来源必须与浏览器地址栏的协议、主机和端口完全一致，使用 `file://` 或 `127.0.0.1` 不会匹配 `http://localhost:4000`。
+本地 Pages API 默认监听 `http://localhost:8787`。验证本地接口时，可临时把页面中的 `meta[name="cf-launcher-api"]` 指向本地地址，或使用浏览器测试里的请求拦截；不要把临时地址提交到仓库。来源必须与浏览器地址栏的协议、主机和端口完全一致，使用 `file://` 或 `127.0.0.1` 不会匹配 `http://localhost:4000`。
 
 ## 验证命令
 
 ```bash
-# Worker 生成与接口契约
+# Pages API 生成与接口契约
 node workers/cf-node-launcher/build.mjs
+node workers/cf-node-launcher/build-pages.mjs
 node --test workers/cf-node-launcher/test/worker.test.mjs
 
 # 博客构建、静态检查与站内导航测试
@@ -136,13 +140,20 @@ npm run check
 npm run test:browser
 ```
 
-`tools/check.mjs` 会检查工具页入口、独立文档结构、Token 创建与删除链接、无第三方脚本、无主题评论/打赏残留，以及前端不持久化 Token。`tools/browser-test.mjs` 使用模拟 Cloudflare API 覆盖验证、部署、KV 热更新、域名绑定、快捷订阅、ProxyIP 筛选、手机布局和减少动画。
+`tools/check.mjs` 会检查工具页入口、主题导航/页脚/文章容器结构、作用域限定的样式与动画名、Token 创建与删除链接、无第三方脚本、无评论/侧栏/打赏残留，以及前端不持久化 Token。`tools/browser-test.mjs` 使用模拟 Cloudflare API 覆盖主题亮暗切换、PJAX 进入与离开、弹窗 `inert` 清理、Token 隐私、部署、KV 热更新、域名绑定、快捷订阅、ProxyIP 筛选、手机布局、正常动画保留和减少动画降级。
+
+## 嵌入与 PJAX 生命周期
+
+- 页面是 `source/lab/cf-node-launcher/index.md`，由 Hexo 按普通页面渲染；`_config.yml` 不再对工具目录使用 `skip_render`。
+- `tools/finalize.mjs` 为工具页添加 `cf-node-launcher-layout` 与 `cf-node-launcher-page` 类，保留主题生成的 `.page-title`，并把本地样式、部署 API 元信息和两个 `defer` 脚本注入所有生成页面的 `<head>`。正文首屏使用 `h2`，因此一页只有一个 `h1`。
+- 脚本监听 `pjax:send` 与 `pjax:complete`。离开工具页时关闭弹窗、移除 `body.modal-open`、恢复背景 `inert`、清理 Toast 定时器、中止节点探测与 API 请求，并通过 `AbortController` 移除本次挂载的事件监听；重新进入时重新初始化。
+- 工具样式只作用于 `#content-inner.layout #page.cf-node-launcher-page` 与 `#article-container #cf-launcher`（暗色主题同理）；`#page.cf-node-launcher-page` 按分类页、项目页的打开式布局移除背景、边框、阴影、圆角与内边距，内容直接铺在站点背景上，不另建独立视觉壳。动画 keyframes 统一使用 `cf-launcher-` 前缀，避免污染主题其他页面；唯一全局规则是弹窗滚动锁 `body.modal-open`。
 
 ## 常见问题
 
 **页面显示「部署 API 离线」怎么办？**
 
-说明浏览器无法访问 Worker 的 `/api/health`。常见原因是 Worker 尚未部署、网络被拦截或默认地址与页面元信息不一致。离线时页面仍可使用「已有节点 · 生成订阅」、配置导出和二维码，但不能验证 Token 或部署新节点。
+说明浏览器无法访问 Pages API 的 `/api/health`。常见原因是 Pages 项目尚未部署、网络被拦截或默认地址与页面元信息不一致。离线时页面仍可使用「已有节点 · 生成订阅」、配置导出和二维码，但不能验证 Token 或部署新节点。
 
 **提示 Token 权限不足或无法读取账户？**
 
@@ -152,13 +163,17 @@ npm run test:browser
 
 可以直接点击第 2 步检测到的已有项目标签恢复订阅，无需重装；也可以换一个项目名。项目名只允许小写字母、数字和连字符，长度 3 到 58 位，且不能以连字符开头或结尾。
 
+**部署 Pages API 时提示项目被拦截怎么办？**
+
+如果 Cloudflare 返回 `8000119 Your Pages project has been blocked. Contact abusereply@cloudflare.com.`，说明平台已对当前 Pages 项目启用 Abuse 限制，需要按提示联系 Cloudflare Abuse 处理。不要通过改名、重建项目或混淆代码绕过限制；上游项目也建议为这类工具使用独立的 Cloudflare 账号隔离风险。
+
 **刚部署或刚绑定域名，检测还不通？**
 
 Pages 首次部署、DNS 记录和证书签发需要时间，通常等待 30 秒到 3 分钟再测。自定义域名必须先作为站点托管在同一个 Cloudflare 账户下；工具会尝试自动创建 CNAME。
 
 **本地测速显示超时，但客户端能用？**
 
-浏览器测速只是 HTTPS 可达性探测，IP 入口可能因证书校验失败显示超时，不代表节点协议不可用。请以客户端实际导入后的连接结果为准。测速请求由浏览器直接访问节点入口，会暴露你的网络 IP，但不经过本站 Worker。
+浏览器测速只是 HTTPS 可达性探测，IP 入口可能因证书校验失败显示超时，不代表节点协议不可用。请以客户端实际导入后的连接结果为准。测速请求由浏览器直接访问节点入口，会暴露你的网络 IP，但不经过本站 Pages API。
 
 **删除 Token 后节点会停吗？**
 
@@ -166,10 +181,10 @@ Pages 首次部署、DNS 记录和证书签发需要时间，通常等待 30 秒
 
 **页面会保存我的 Token 吗？**
 
-不会。Token 只在当前页面内存和单次请求中使用，刷新、重新开始或点击清除按钮即消失；Worker 不持久化、不记录请求体。仍建议每次使用一次性 Token，并在部署完成后立即删除。
+不会。Token 只在当前页面内存和单次请求中使用，刷新、重新开始或点击清除按钮即消失；Pages API 不持久化、不记录请求体。仍建议每次使用一次性 Token，并在部署完成后立即删除。
 
 ## 维护与许可
 
-- 修改 `workers/cf-node-launcher/src/` 后必须重新运行 `node workers/cf-node-launcher/build.mjs`，并提交更新后的 `worker.js`。
+- 修改 `workers/cf-node-launcher/src/` 后必须重新运行 `node workers/cf-node-launcher/build.mjs` 和 `node workers/cf-node-launcher/build-pages.mjs`，并提交更新后的 `worker.js`。
 - 上游项目为 MIT License，许可证和改造说明见 `workers/cf-node-launcher/LICENSE.upstream` 与 `workers/cf-node-launcher/THIRD_PARTY_NOTICES.md`。
-- 页面样式规范见 [`docs/appearance.md`](appearance.md)，隐私说明见 [`source/privacy/index.md`](../source/privacy/index.md)，Worker 接口细节见 [`workers/cf-node-launcher/README.md`](../workers/cf-node-launcher/README.md)。
+- 页面样式规范见 [`docs/appearance.md`](appearance.md)，隐私说明见 [`source/privacy/index.md`](../source/privacy/index.md)，Pages API 接口细节见 [`workers/cf-node-launcher/README.md`](../workers/cf-node-launcher/README.md)。

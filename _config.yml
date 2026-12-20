@@ -34,7 +34,6 @@
   "skip_render": [
     "art/**/*",
     "assets/**/*",
-    "lab/cf-node-launcher/**/*",
     "lab/grokbot/index.html",
     "robots.txt"
   ],

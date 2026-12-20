@@ -487,3 +487,33 @@ test('list-projects validates account id and uses the authenticated API', async 
   const bad = await call(harness, '/api/list-projects', { body: { token: TOKEN, account_id: '../../etc' } });
   assert.equal(bad.response.status, 400);
 });
+
+test('Pages mode serves static assets while API routes stay stateless', async () => {
+  const requested = [];
+  const env = {
+    ALLOWED_ORIGINS: ORIGIN,
+    ASSETS: {
+      async fetch(request) {
+        requested.push(request.url);
+        return new Response('<h1>DearLicy Edge API</h1>', {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        });
+      },
+    },
+  };
+  const asset = await worker.fetch(new Request('https://dearlicy-edge-kit.pages.dev/'), env);
+  assert.equal(asset.status, 200);
+  assert.equal(await asset.text(), '<h1>DearLicy Edge API</h1>');
+  assert.equal(asset.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(asset.headers.get('x-frame-options'), 'DENY');
+  assert.deepEqual(requested, ['https://dearlicy-edge-kit.pages.dev/']);
+
+  const health = await worker.fetch(
+    new Request('https://dearlicy-edge-kit.pages.dev/api/health', { headers: { Origin: ORIGIN } }),
+    env,
+  );
+  assert.equal(health.status, 200);
+  assert.equal(health.headers.get('access-control-allow-origin'), ORIGIN);
+  assert.equal(requested.length, 1, 'API routes never hit the static asset binding');
+});

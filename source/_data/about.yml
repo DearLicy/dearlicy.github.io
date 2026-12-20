@@ -43,7 +43,7 @@
         },
         {
           "color": "#d97736",
-          "desc": "CF 节点部署 · 静态页面 + 无状态 Worker"
+          "desc": "CF 节点部署 · 主题内嵌页面 + 无状态 Pages API"
         },
         {
           "color": "#4577ae",

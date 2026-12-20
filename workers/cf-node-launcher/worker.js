@@ -1,9 +1,10 @@
 /**
- * DearLicy · CF Node Launcher API Worker.
+ * DearLicy · CF Node Launcher Pages API.
  *
  * Adapted from 0xkaka/cf-node-launcher (MIT, https://github.com/0xkaka/cf-node-launcher)
  * for the DearLicy blog single-page console. The UI is served by GitHub Pages; this
- * Worker only exposes stateless JSON API routes.
+ * Pages Function only exposes stateless JSON API routes and serves its static
+ * assets via env.ASSETS when deployed to Cloudflare Pages.
  *
  * Security & privacy invariants:
  * - Zero persistence: Cloudflare API tokens are forwarded in-memory directly to
@@ -1225,7 +1226,7 @@ async function handleApi(request, url, env) {
     if (path === '/api/test-nodes') {
       return jsonResp(400, {
         ok: false,
-        error: '节点测速由浏览器本地发起（HTTPS 探测），不经过边缘 Worker；请使用页面内的「本机测速」按钮。',
+        error: '节点测速由浏览器本地发起（HTTPS 探测），不经过本站部署 API；请使用页面内的「本机测速」按钮。',
       });
     }
     return jsonResp(404, { ok: false, error: '未知接口路径' });
@@ -1258,15 +1259,25 @@ export default {
       });
     }
 
-    let response;
-    if (url.pathname.startsWith('/api/')) {
-      response = await handleApi(request, url, env);
-    } else {
-      response = jsonResp(404, {
+    if (!url.pathname.startsWith('/api/')) {
+      if (env && env.ASSETS) {
+        const asset = await env.ASSETS.fetch(request);
+        const headers = new Headers(asset.headers);
+        headers.set('X-Content-Type-Options', 'nosniff');
+        headers.set('X-Frame-Options', 'DENY');
+        headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        return new Response(asset.body, {
+          status: asset.status,
+          statusText: asset.statusText,
+          headers,
+        });
+      }
+      return jsonResp(404, {
         ok: false,
-        error: '这是 DearLicy 博客的 Cloudflare 节点部署 API Worker；页面位于 https://dearlicy.github.io/lab/cf-node-launcher/',
+        error: '这是 DearLicy 博客的 Cloudflare Pages 节点部署 API；页面位于 https://dearlicy.github.io/lab/cf-node-launcher/',
       });
     }
+    const response = await handleApi(request, url, env);
     return applyCors(response, request, env, url);
   },
 };

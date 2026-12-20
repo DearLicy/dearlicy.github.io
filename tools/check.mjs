@@ -1,7 +1,7 @@
 import {parseFriendFeed} from './friend-feeds.mjs';
 import {mode,origin,stock,worker,themes,previewKey,legacyNoticeInSearch} from './comment-provider.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
-const root='public',site='https://dearlicy.github.io';const routes=['','lab/grokbot/','lab/cf-node-launcher/','lab/cf-node-launcher/app.js','lab/cf-node-launcher/styles.css','lab/cf-node-launcher/qrcode.js','art/brand/cf-launcher.svg','posts/grok-bot-icon-tutorial/','art/grok-tutorial/cover.jpg','art/grok-tutorial/header.svg','art/grok-tutorial/eye-projection.svg','about/','privacy/','comments/','projects/','projects/dramora/','projects/jmora/','tags/','archives/','categories/','link/','fcircle/','essay/','404.html','atom.xml','sitemap.xml','search.xml','assets/comment-shell.css','assets/profile-card.css','assets/friend-circle.css','art/akucb.png','art/dramora-app.png','art/jmora-app.png','assets/giscus-anzhiyu-light.css','assets/giscus-anzhiyu-dark.css','robots.txt','.nojekyll'];
+const root='public',site='https://dearlicy.github.io';const routes=['','lab/grokbot/','lab/cf-node-launcher/','assets/cf-node-launcher.css','assets/cf-node-launcher.js','assets/cf-node-launcher-qrcode.js','art/brand/cf-launcher.svg','posts/grok-bot-icon-tutorial/','art/grok-tutorial/cover.jpg','art/grok-tutorial/header.svg','art/grok-tutorial/eye-projection.svg','about/','privacy/','comments/','projects/','projects/dramora/','projects/jmora/','tags/','archives/','categories/','link/','fcircle/','essay/','404.html','atom.xml','sitemap.xml','search.xml','assets/comment-shell.css','assets/profile-card.css','assets/friend-circle.css','art/akucb.png','art/dramora-app.png','art/jmora-app.png','assets/giscus-anzhiyu-light.css','assets/giscus-anzhiyu-dark.css','robots.txt','.nojekyll'];
 function exists(str){return fs.existsSync(path.join(root,str))||fs.existsSync(path.join(root,str,'index.html'))}for(const route of routes)assert(exists(route),route);
 assert(fs.readFileSync(root+'/favicon.ico').equals(fs.readFileSync('source/favicon.ico')),'root ICO is the DearLicy icon');
 const pages=fs.readdirSync(root,{recursive:true}).filter(x=>x.endsWith('.html'));const broken=new Set();for(const file of pages){const html=fs.readFileSync(path.join(root,file),'utf8'),$=load(html);
@@ -14,13 +14,21 @@ if(file==='lab/grokbot/index.html'){
  continue;
 }
 if(file==='lab/cf-node-launcher/index.html'){
- assert.equal($('title').text(),'Cloudflare 节点一键部署 · 李初一');
+ assert.equal($('title').text(),'Cloudflare 节点一键部署 | 李初一');
  assert.equal($('link[rel=canonical]').attr('href'),'https://dearlicy.github.io/lab/cf-node-launcher/');
- assert.equal($('meta[name="cf-launcher-api"]').attr('content'),'https://dearlicy-cf-node-launcher.dearlicy.workers.dev');
- assert.equal($('link[rel="stylesheet"][href="./styles.css"]').length,1,'launcher uses its local stylesheet');
- assert.deepEqual($('script[src]').toArray().map(el=>$(el).attr('src')),['./qrcode.js','./app.js']);
+ assert.equal($('meta[name="cf-launcher-api"]').attr('content'),'https://dearlicy-edge-kit.pages.dev');
+ assert.equal($('link[rel="stylesheet"][href^="/assets/cf-node-launcher.css"]').length,1,'launcher uses its local stylesheet');
+ assert.deepEqual($('head script[src^="/assets/cf-node-launcher"]').toArray().map(el=>$(el).attr('src').split('?')[0]),['/assets/cf-node-launcher-qrcode.js','/assets/cf-node-launcher.js']);
  assert.equal($('script[src^="http"],iframe').length,0,'launcher loads no third-party scripts or frames');
- assert.equal($('#giscus-wrap,.console-card-group-reward,.site-support,#aside-content,#footer-wrap,.post-reward,.rewardMain').length,0,'standalone tool has no host blog chrome');
+ assert.equal($('#nav').length,1,'launcher stays inside the blog navigation');
+ assert.equal($('#footer').length,1,'launcher stays inside the blog footer');
+ assert($('#content-inner').hasClass('hide-aside')&&$('#content-inner').hasClass('cf-node-launcher-layout'),'launcher uses the embedded full-width layout');
+ assert($('#page').hasClass('cf-node-launcher-page'),'launcher page is scoped to the blog article shell');
+ assert.equal($('#article-container #cf-launcher').length,1,'launcher is embedded inside the article container');
+ assert.equal($('#page > .page-title').length,1,'launcher keeps the native theme page title');
+ assert.equal($('#page > .page-title').text().trim(),'Cloudflare 节点一键部署','native page title matches the launcher content');
+ assert.equal($('#giscus-wrap,#aside-content,.site-support,.post-reward,.rewardMain,#rewardMain').length,0,'launcher has no comments, aside or reward UI');
+ assert.equal($('.topbar,.page-foot,#themeToggle').length,0,'launcher has no standalone shell');
  assert.equal($('#apiStatus').length,1,'launcher exposes API status');
  assert.equal($('#btnRetryApi').length,1,'launcher can retry the API health check');
  assert.match($('#cfTokenLink').attr('href')||'',/^https:\/\/dash\.cloudflare\.com\/profile\/api-tokens\?permissionGroupKeys=/,'token creation uses the official pre-filled page');
@@ -34,12 +42,22 @@ if(file==='lab/cf-node-launcher/index.html'){
  assert.equal($('#guide .guide-card').length,4,'launcher explains prerequisites and boundaries');
  assert.equal($('#guide .faq-item').length,6,'launcher includes troubleshooting FAQ');
  assert.equal($('#guide .faq-item summary').length,6);
- assert.equal($('.page-foot a[href*="docs/cf-node-launcher.md"]').length,1,'launcher links to full deployment docs');
- const launcherJs=fs.readFileSync(root+'/lab/cf-node-launcher/app.js','utf8');
- assert(!/sessionStorage|console\.(log|info|debug|warn|error)/.test(launcherJs),'launcher never logs or uses sessionStorage');
- assert.equal((launcherJs.match(/localStorage\.setItem/g)||[]).length,1,'only the theme preference is persisted');
- assert(launcherJs.includes("localStorage.setItem('cf-launcher-theme'"));
- assert(!/localStorage\.setItem\([^)]*token/i.test(launcherJs),'token is never persisted');
+ assert.equal($('.tool-foot a[href*="docs/cf-node-launcher.md"]').length,1,'launcher links to full deployment docs');
+ const launcherJs=fs.readFileSync(root+'/assets/cf-node-launcher.js','utf8');
+ assert(!/localStorage|sessionStorage|console\.(log|info|debug|warn|error)|cf-launcher-theme/.test(launcherJs),'launcher never persists or logs credentials');
+ assert(launcherJs.includes("pjax:send")&&launcherJs.includes('requestController'),'launcher cleans up requests and listeners on PJAX navigation');
+ const launcherCss=fs.readFileSync(root+'/assets/cf-node-launcher.css','utf8');
+ assert(launcherCss.includes('--cf-radius: 12px'),'launcher follows the blog card radius');
+ assert(launcherCss.includes('var(--anzhiyu-card-bg')&&launcherCss.includes('var(--anzhiyu-secondbg')&&launcherCss.includes('var(--anzhiyu-card-border'),'launcher uses the blog theme palette');
+ assert(launcherCss.includes('#content-inner.layout #page.cf-node-launcher-page')&&launcherCss.includes('background: none')&&launcherCss.includes('box-shadow: none'),'launcher uses the open blog layout without a page background frame');
+ for(const name of ['rise-in','panel-in','fade-in','modal-in','pulse-dot','bloom-drift','flow-travel','gradient-shift']){
+  assert(launcherCss.includes('@keyframes cf-launcher-'+name),'launcher defines its own '+name+' animation');
+  assert(launcherCss.includes('animation: cf-launcher-'+name),'launcher keeps its own '+name+' animation');
+ }
+ assert(launcherCss.includes('prefers-reduced-motion: reduce'),'launcher only degrades motion for reduced-motion users');
+ assert(!/@keyframes\s+(?:rise-in|panel-in|fade-in|modal-in|pulse-dot|bloom-drift|flow-travel|gradient-shift)\b/.test(launcherCss),'launcher animations do not leak into the theme');
+ const scopedCss=launcherCss.replace(/body\.modal-open\s*\{[^}]*\}/g,'');
+ assert(!/(^|\})\s*(?:html|body|\*|:root)\s*\{/.test(scopedCss),'launcher styles remain scoped');
  for(const el of $('a[href],script[src],link[href],img[src]').toArray()){
   const attr=el.name==='script'?'src':el.name==='link'?'href':el.name==='img'?'src':'href';
   const value=$(el).attr(attr);
@@ -63,6 +81,8 @@ if(file==='posts/grok-bot-icon-tutorial/index.html'){
 
 assert.equal($('link[rel="icon"][type="image/svg+xml"][href="/art/brand/dearlicy.svg"]').length,1,file+' favicon');
 assert.equal($('link[rel="apple-touch-icon"]').length,1,file+' touch icon');
+assert.equal($('head link[rel="stylesheet"][href^="/assets/cf-node-launcher.css"]').length,1,file+' keeps launcher styling available across PJAX');
+assert.equal($('head meta[name="cf-launcher-api"]').attr('content'),'https://dearlicy-edge-kit.pages.dev',file+' keeps launcher API available across PJAX');
 if(file==='categories/index.html'){
  assert.equal($('.category-cover-grid .category-cover-card').length>=3,true);
  assert.equal($('.category-cover-grid .category-art').length,3);
@@ -172,7 +192,7 @@ for(const [href,asset] of logoLinks){
 }
 assert(homeNav('#nav a[href="/lab/cf-node-launcher/"]').length>=1,'desktop navigation links to the CF launcher');
 assert(homeNav('#sidebar-menus a[href="/lab/cf-node-launcher/"]').length>=1,'mobile navigation links to the CF launcher');
-assert(homeNav('a[href="/lab/cf-node-launcher/"]').toArray().every(el=>homeNav(el).attr('target')==='_blank'&&homeNav(el).attr('data-no-instant')===''),'launcher links bypass PJAX');
+assert(homeNav('a[href="/lab/cf-node-launcher/"]').toArray().every(el=>!homeNav(el).attr('target')&&!homeNav(el).attr('data-no-instant')),'launcher links stay in the blog and use PJAX');
 assert.equal(homeNav('#site-name').text().trim().replace(/\uE000-\uF8FF/g,'' ).startsWith('李初一'),true);
 assert.equal(homeNav('.author-info__desc').text().includes('DearLicy · 开源手记'),false);
 const postFiles=pages.filter(f=>f.startsWith('posts/'));

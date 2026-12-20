@@ -1,12 +1,12 @@
-name = "dearlicy-cf-node-launcher"
-main = "worker.js"
+name = "dearlicy-edge-kit"
+pages_build_output_dir = "pages-dist"
 compatibility_date = "2026-12-19"
-workers_dev = true
 
 [vars]
 ALLOWED_ORIGINS = "https://dearlicy.github.io"
 PROXYIP_FEED_URL = "https://raw.githubusercontent.com/0xkaka/cf-node-launcher/proxyip-data/proxyips.json"
 
-# 本地预览可追加：
-# npx wrangler dev --config workers/cf-node-launcher/wrangler.toml --var ALLOWED_ORIGINS:https://dearlicy.github.io,http://localhost:4000
-# 如需自定义域名，可在 Cloudflare Dashboard 为 Worker 添加 Route。
+# 本地预览：
+# node build-pages.mjs
+# npx wrangler pages dev pages-dist --port 8787 --binding ALLOWED_ORIGINS=https://dearlicy.github.io,http://localhost:4000
+# 如需自定义域名，可在 Cloudflare Dashboard 为 Pages 项目添加 Custom Domain。

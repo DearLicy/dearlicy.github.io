@@ -3,3 +3,5 @@ public/
 db.json
 .deploy_git/
 .tmp/
+workers/cf-node-launcher/.wrangler/
+workers/cf-node-launcher/pages-dist/

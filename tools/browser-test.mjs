@@ -457,7 +457,7 @@ try{
  assert(await tutorial.getByRole('heading',{name:'同一组采样点，两种轮廓'}).isVisible());
  await tutorial.close();
  console.log('Grok Bot tutorial and sandboxed demo: phone layout, keyframes, SVG export and shape controls');
- const launcherApi='https://dearlicy-cf-node-launcher.dearlicy.workers.dev';
+ const launcherApi='https://dearlicy-edge-kit.pages.dev';
  const launcherToken='cf_test_token_1234567890abcdef';
  const launcherUuid='123e4567-e89b-12d3-a456-426614174000';
  const launcherHost='cfnode-demo.pages.dev';
@@ -528,8 +528,15 @@ try{
  await stubLauncherApi(launcherPage);
  await launcherPage.goto(origin+'/lab/cf-node-launcher/');
  await launcherPage.waitForFunction(()=>document.querySelector('#apiStatus')?.dataset.state==='ok');
- assert.equal(await launcherPage.locator('title').innerText(),'Cloudflare 节点一键部署 · 李初一');
- assert.equal(await launcherPage.locator('#giscus-wrap,#aside-content,#footer-wrap').count(),0,'launcher is a standalone page');
+ assert.equal(await launcherPage.locator('title').innerText(),'Cloudflare 节点一键部署 | 李初一');
+ assert.equal(await launcherPage.locator('#nav').count(),1,'launcher keeps the blog navigation');
+ assert.equal(await launcherPage.locator('#footer').count(),1,'launcher keeps the blog footer');
+ assert.equal(await launcherPage.locator('#article-container #cf-launcher').count(),1,'launcher is embedded inside the article shell');
+ const launcherTitle=launcherPage.locator('#page > .page-title');
+ assert.equal(await launcherTitle.count(),1,'launcher keeps the native page title');
+ assert.equal(await launcherTitle.innerText(),'Cloudflare 节点一键部署');
+ assert.equal(await launcherTitle.isVisible(),true);
+ assert.equal(await launcherPage.locator('#giscus-wrap,#aside-content,.topbar,.page-foot,#themeToggle').count(),0,'launcher has no standalone shell, aside or comments');
  assert.equal(await launcherPage.locator('#step1View').isVisible(),true);
  assert.equal(await launcherPage.locator('#step2View').isVisible(),false);
  assert.equal(await launcherPage.locator('#step3View').isVisible(),false);
@@ -537,23 +544,51 @@ try{
  assert.equal(await launcherPage.locator('#guide .faq-item').count(),6);
  assert.equal(await launcherPage.locator('#apiStatusText').innerText(),'部署 API 在线');
  const launcherPalette=await launcherPage.evaluate(()=>{
-  const root=document.documentElement,previous=root.dataset.theme,card=document.querySelector('.card');
+  const root=document.documentElement,previous=root.dataset.theme,card=document.querySelector('#cf-launcher .card'),pageShell=document.querySelector('#page'),webBg=document.querySelector('#web_bg');
   const priorTransition=card.style.transition;card.style.transition='none';
-  const sample=theme=>{root.dataset.theme=theme;return {bg:getComputedStyle(document.body).backgroundColor,card:getComputedStyle(card).backgroundColor,border:getComputedStyle(card).borderTopColor};};
+  const sample=theme=>{root.dataset.theme=theme;const page=getComputedStyle(pageShell),box=getComputedStyle(card);return {bg:getComputedStyle(webBg).backgroundColor,pageBg:page.backgroundColor,pageBorder:page.borderTopWidth,pageShadow:page.boxShadow,pageRadius:page.borderRadius,pagePadding:page.paddingTop,card:box.backgroundColor,border:box.borderTopColor,cardRadius:box.borderRadius};};
   const light=sample('light'),dark=sample('dark');root.dataset.theme=previous||'light';card.style.transition=priorTransition;return {light,dark};
  });
  assert.equal(launcherPalette.light.bg,'rgb(247, 248, 251)');
- assert.equal(launcherPalette.light.card,'rgb(255, 255, 255)');
+ assert.equal(launcherPalette.light.card,'rgb(247, 247, 249)');
  assert.equal(launcherPalette.light.border,'rgb(226, 226, 229)');
+ assert.equal(launcherPalette.light.cardRadius,'12px');
  assert.equal(launcherPalette.dark.bg,'rgb(14, 16, 20)');
- assert.equal(launcherPalette.dark.card,'rgb(23, 26, 32)');
+ assert.equal(launcherPalette.dark.card,'rgb(29, 33, 40)');
  assert.equal(launcherPalette.dark.border,'rgb(48, 52, 62)');
+ assert.equal(launcherPalette.dark.cardRadius,'12px');
+ for(const mode of ['light','dark']){
+  assert.equal(launcherPalette[mode].pageBg,'rgba(0, 0, 0, 0)','launcher page has no background frame in '+mode+' mode');
+  assert.equal(launcherPalette[mode].pageBorder,'0px');
+  assert.equal(launcherPalette[mode].pageShadow,'none');
+  assert.equal(launcherPalette[mode].pageRadius,'0px');
+  assert.equal(launcherPalette[mode].pagePadding,'0px');
+ }
  const themeBefore=await launcherPage.locator('html').getAttribute('data-theme');
- await launcherPage.locator('#themeToggle').click();
+ await launcherPage.evaluate(()=>document.querySelector('#rightside #darkmode')?.click());
+ await launcherPage.waitForFunction(previous=>document.documentElement.getAttribute('data-theme')!==previous,themeBefore);
  const themeAfter=await launcherPage.locator('html').getAttribute('data-theme');
  assert.notEqual(themeAfter,themeBefore);
- assert.equal(await launcherPage.evaluate(()=>localStorage.getItem('cf-launcher-theme')),themeAfter);
- await launcherPage.locator('#themeToggle').click();
+ assert.equal(await launcherPage.evaluate(()=>localStorage.getItem('cf-launcher-theme')),null,'launcher does not keep a separate theme preference');
+ assert.equal(await launcherPage.locator('#cf-launcher .card').first().evaluate(el=>getComputedStyle(el).backgroundColor),themeAfter==='dark'?'rgb(29, 33, 40)':'rgb(247, 247, 249)','launcher card follows the blog theme');
+ await launcherPage.evaluate(()=>document.querySelector('#rightside #darkmode')?.click());
+ await launcherPage.waitForFunction(previous=>document.documentElement.getAttribute('data-theme')===previous,themeBefore);
+ const launcherMotion=await launcherPage.evaluate(()=>({
+  hero:getComputedStyle(document.querySelector('.hero-copy')).animationName,
+  flow:getComputedStyle(document.querySelector('.flow-connector i')).animationName,
+  bloom:getComputedStyle(document.querySelector('.bloom')).animationName,
+  gradient:getComputedStyle(document.querySelector('.grad-text')).animationName,
+  panel:getComputedStyle(document.querySelector('.step-panel')).animationName,
+  pulse:getComputedStyle(document.querySelector('.eyebrow-dot')).animationName,
+  button:getComputedStyle(document.querySelector('.btn')).transitionDuration,
+ }));
+ assert.equal(launcherMotion.hero,'cf-launcher-rise-in');
+ assert.equal(launcherMotion.flow,'cf-launcher-flow-travel');
+ assert.equal(launcherMotion.bloom,'cf-launcher-bloom-drift');
+ assert.equal(launcherMotion.gradient,'cf-launcher-gradient-shift');
+ assert.equal(launcherMotion.panel,'cf-launcher-panel-in');
+ assert.equal(launcherMotion.pulse,'cf-launcher-pulse-dot');
+ assert.notEqual(launcherMotion.button,'0s','normal motion keeps button transitions');
  const basicHref=await launcherPage.locator('#cfTokenLink').getAttribute('href');
  const basicPermissions=JSON.parse(new URL(basicHref).searchParams.get('permissionGroupKeys'));
  assert.deepEqual(basicPermissions.map(item=>item.key),['account_settings','page','workers_kv_storage']);
@@ -623,7 +658,7 @@ try{
  assert(!storedAfterForget.local.includes(launcherToken)&&!storedAfterForget.session.includes(launcherToken)&&!storedAfterForget.url.includes(launcherToken),'token is never persisted');
  const tokenRequests=launcherRequests.filter(req=>req.postData&&req.postData.includes(launcherToken));
  assert(tokenRequests.length>=3,'verification, deploy and KV calls carry the in-memory token');
- assert(tokenRequests.every(req=>req.url.startsWith(launcherApi+'/api/')),'token is only sent to the stateless launcher Worker');
+ assert(tokenRequests.every(req=>req.url.startsWith(launcherApi+'/api/')),'token is only sent to the stateless launcher API');
  assert.equal(launcherCalls.some(call=>call.path==='/api/health'&&call.body.token),false);
  await launcherPage.locator('#btnReset').click();
  await launcherPage.locator('#step1View').waitFor({state:'visible'});
@@ -656,10 +691,65 @@ try{
  assert.equal(await launcherPage.locator('#proxyIpInput').inputValue(),'1.1.1.1:443');
  assert.deepEqual(launcherErrors,[],'launcher has no page errors');
  await launcherPage.close();
+ const launcherPjax=await browser.newPage({viewport:{width:1280,height:900}});
+ const pjaxErrors=[];
+ launcherPjax.on('pageerror',e=>pjaxErrors.push(e.message));
+ await stubLauncherApi(launcherPjax);
+ await launcherPjax.goto(origin+'/');
+ await launcherPjax.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
+ await launcherPjax.evaluate(()=>{window.__dearNoReload='kept';});
+ await launcherPjax.evaluate(()=>document.querySelector('#nav a[href="/lab/cf-node-launcher/"]').click());
+ await launcherPjax.waitForURL('**/lab/cf-node-launcher/');
+ await launcherPjax.waitForFunction(()=>document.querySelector('#apiStatus')?.dataset.state==='ok');
+ assert.equal(await launcherPjax.evaluate(()=>window.__dearNoReload),'kept','launcher opens through PJAX without a full reload');
+ assert.equal(await launcherPjax.locator('title').innerText(),'Cloudflare 节点一键部署 | 李初一');
+ assert.equal(await launcherPjax.locator('#nav').count(),1);
+ assert.equal(await launcherPjax.locator('#footer').count(),1);
+ assert.equal(await launcherPjax.locator('#giscus-wrap,#aside-content,.topbar,.page-foot').count(),0);
+ assert.equal(await launcherPjax.locator('#article-container #cf-launcher').count(),1);
+ await launcherPjax.locator('#btnOpenQuickSub').click();
+ await launcherPjax.locator('#quickModal').waitFor({state:'visible'});
+ await launcherPjax.locator('#qsHost').fill('pjax.pages.dev');
+ await launcherPjax.locator('#qsUuid').fill(launcherUuid);
+ await launcherPjax.locator('#btnQuickSubmit').click();
+ await launcherPjax.locator('#step3View').waitFor({state:'visible'});
+ assert.equal(await launcherPjax.locator('#inlineQrPad svg').count(),1,'PJAX-mounted launcher renders QR locally');
+ await launcherPjax.locator('#btnOpenQuickSub').click();
+ await launcherPjax.locator('#quickModal').waitFor({state:'visible'});
+ assert.equal(await launcherPjax.evaluate(()=>document.body.classList.contains('modal-open')),true);
+ assert.equal(await launcherPjax.evaluate(()=>document.querySelector('.cf-launcher-main').inert),true);
+ await launcherPjax.evaluate(()=>pjax.loadUrl('/about/'));
+ await launcherPjax.waitForFunction(()=>location.pathname==='/about/'&&!document.querySelector('#cf-launcher'));
+ assert.equal(await launcherPjax.evaluate(()=>document.body.classList.contains('modal-open')),false,'PJAX teardown releases modal scroll lock');
+ assert.equal(await launcherPjax.evaluate(()=>document.querySelector('#page-header')?.inert),false,'PJAX teardown restores background inert');
+ assert.equal(await launcherPjax.evaluate(()=>window.__dearNoReload),'kept','leaving through PJAX does not reload');
+ const huntsBefore=launcherCalls.filter(call=>call.path==='/api/auto-hunt-proxyips').length;
+ await launcherPjax.evaluate(()=>document.querySelector('#nav a[href="/lab/cf-node-launcher/"]').click());
+ await launcherPjax.waitForFunction(()=>location.pathname==='/lab/cf-node-launcher/'&&document.querySelector('#apiStatus')?.dataset.state==='ok');
+ assert.equal(await launcherPjax.locator('#step1View').isVisible(),true);
+ assert.equal(await launcherPjax.locator('#cfTokenInput').inputValue(),'');
+ assert.equal(await launcherPjax.locator('#rail2').isDisabled(),true);
+ await launcherPjax.locator('#btnOpenScreener').click();
+ await launcherPjax.locator('#screenerResults .screen-row').first().waitFor({state:'visible'});
+ const huntsAfter=launcherCalls.filter(call=>call.path==='/api/auto-hunt-proxyips').length;
+ assert.equal(huntsAfter-huntsBefore,1,'PJAX re-entry binds launcher events once');
+ await launcherPjax.keyboard.press('Escape');
+ await launcherPjax.locator('#screenerModal').waitFor({state:'hidden'});
+ assert.deepEqual(pjaxErrors,[],'PJAX launcher navigation has no page errors');
+ await launcherPjax.close();
  const launcherMobile=await browser.newPage({viewport:{width:390,height:844}});
  await stubLauncherApi(launcherMobile);
  await launcherMobile.goto(origin+'/lab/cf-node-launcher/');
  await launcherMobile.waitForFunction(()=>document.querySelector('#apiStatus')?.dataset.state==='ok');
+ assert.equal(await launcherMobile.locator('#nav').count(),1);
+ assert.equal(await launcherMobile.locator('#footer').count(),1);
+ assert.equal(await launcherMobile.locator('#page > .page-title').count(),1);
+ assert.equal(await launcherMobile.locator('#article-container #cf-launcher').count(),1);
+ const mobileLauncherLayout=await launcherMobile.evaluate(()=>{
+  const page=document.querySelector('#page').getBoundingClientRect(),title=document.querySelector('#page > .page-title').getBoundingClientRect(),article=document.querySelector('#article-container').getBoundingClientRect();
+  return {pageLeft:Math.round(page.left),pageRight:Math.round(innerWidth-page.right),titleLeft:Math.round(title.left),titleRight:Math.round(innerWidth-title.right),articleLeft:Math.round(article.left),articleRight:Math.round(innerWidth-article.right),pageBg:getComputedStyle(document.querySelector('#page')).backgroundColor};
+ });
+ assert.deepEqual(mobileLauncherLayout,{pageLeft:0,pageRight:0,titleLeft:12,titleRight:12,articleLeft:12,articleRight:12,pageBg:'rgba(0, 0, 0, 0)'},'mobile launcher uses open blog margins without a page background frame');
  assert.equal(await launcherMobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'launcher has no horizontal overflow at 390px');
  await launcherMobile.locator('#btnOpenQuickSub').click();
  const mobileModal=await launcherMobile.locator('#quickModal .modal-box').boundingBox();
@@ -674,11 +764,14 @@ try{
   hero:getComputedStyle(document.querySelector('.hero-copy')).animationName,
   flow:getComputedStyle(document.querySelector('.flow-connector i')).animationName,
   bloom:getComputedStyle(document.querySelector('.bloom')).animationName,
+  gradient:getComputedStyle(document.querySelector('.grad-text')).animationName,
+  panel:getComputedStyle(document.querySelector('.step-panel')).animationName,
+  pulse:getComputedStyle(document.querySelector('.eyebrow-dot')).animationName,
   button:getComputedStyle(document.querySelector('.btn')).transitionDuration,
  }));
- assert.deepEqual(reducedMotion,{hero:'none',flow:'none',bloom:'none',button:'0s'});
+ assert.deepEqual(reducedMotion,{hero:'none',flow:'none',bloom:'none',gradient:'none',panel:'none',pulse:'none',button:'0s'});
  await launcherQuiet.close();
- console.log('CF node launcher: theme parity, token privacy, deploy, KV hot updates, domain binding, quick subscription, screener, mobile and reduced motion');
+ console.log('CF node launcher: embedded theme parity, PJAX lifecycle, token privacy, deploy, KV hot updates, domain binding, quick subscription, screener, mobile and reduced motion');
  const quiet=await browser.newPage({viewport:{width:320,height:844},reducedMotion:'reduce'});
  await quiet.goto(origin+'/');await quiet.waitForFunction(()=>document.querySelector('#home-project-deck')?.swiper?.initialized);
  if(!empty)assert(await quiet.locator('.home-topic-list a').evaluateAll(links=>links.length===4&&links.every(link=>link.getBoundingClientRect().right<=innerWidth)));

@@ -1,5 +1,9 @@
+// Embedded CF node launcher for the Anzhiyu blog page. Loaded by tools/finalize.mjs with PJAX support.
 (function () {
   'use strict';
+
+  if (window.__dearlicyCfLauncherLoaded) return;
+  window.__dearlicyCfLauncherLoaded = true;
 
   const API_BASE = (
     document.querySelector('meta[name="cf-launcher-api"]')?.getAttribute('content') || ''
@@ -35,8 +39,24 @@
   const MODAL_IDS = ['quickModal', 'screenerModal', 'qrModal'];
   const NODE_PROBE_TIMEOUT_MS = 3500;
   const NODE_PROBE_CONCURRENCY = 6;
+  const BACKGROUND_INERT_SELECTORS = [
+    '.cf-launcher-main',
+    '#page-header',
+    '#footer',
+    '#rightside',
+    '#sidebar',
+    '#sidebar-menus',
+    '#rightMenu',
+    '#local-search',
+    '#search-mask',
+  ];
 
   const state = {
+    mounted: false,
+    disposed: true,
+    instanceController: null,
+    requestController: null,
+    busyButtons: new Map(),
     step: 1,
     apiOnline: false,
     token: '',
@@ -80,21 +100,51 @@
     el.textContent = '';
   }
 
+  function isAlive() {
+    return state.mounted && !state.disposed && Boolean($('cf-launcher'));
+  }
+
+  function cancelledError() {
+    const error = new Error('cancelled');
+    error.cancelled = true;
+    return error;
+  }
+
+  function isCancelled(error) {
+    return Boolean(error && error.cancelled);
+  }
+
+  function listen(target, type, handler, options) {
+    if (!target || !state.instanceController) return;
+    target.addEventListener(type, handler, {
+      ...(options || {}),
+      signal: state.instanceController.signal,
+    });
+  }
+
   async function withBusy(btn, busyText, task) {
+    if (!isAlive()) return;
     if (!btn) return task();
     const originalHtml = btn.innerHTML;
     const wasDisabled = btn.disabled;
+    if (!state.busyButtons.has(btn)) {
+      state.busyButtons.set(btn, { originalHtml, wasDisabled });
+    }
     btn.disabled = true;
     btn.textContent = busyText;
     try {
       return await task();
     } finally {
-      btn.disabled = wasDisabled;
-      btn.innerHTML = originalHtml;
+      state.busyButtons.delete(btn);
+      if (btn.isConnected) {
+        btn.disabled = wasDisabled;
+        btn.innerHTML = originalHtml;
+      }
     }
   }
 
   function showToast(message) {
+    if (!isAlive()) return;
     const el = $('toast');
     if (!el) return;
     clearTimeout(state.toastTimer);
@@ -121,6 +171,7 @@
         copied = true;
       }
     } catch (_) {}
+    if (!isAlive()) return;
     if (!copied) {
       const area = document.createElement('textarea');
       area.value = text;
@@ -156,7 +207,16 @@
   }
 
   async function apiRequest(path, { method = 'GET', body = null, timeout = 20000 } = {}) {
+    if (!isAlive() || !state.requestController || state.requestController.signal.aborted) {
+      throw cancelledError();
+    }
     const controller = new AbortController();
+    let parentAborted = false;
+    const onParentAbort = () => {
+      parentAborted = true;
+      controller.abort();
+    };
+    state.requestController.signal.addEventListener('abort', onParentAbort, { once: true });
     const timer = setTimeout(() => controller.abort(), timeout);
     try {
       const options = {
@@ -182,46 +242,28 @@
         error.status = response.status;
         throw error;
       }
+      if (parentAborted || !isAlive()) {
+        throw cancelledError();
+      }
       return data;
     } catch (error) {
+      if (isCancelled(error)) throw error;
+      if (parentAborted || !isAlive()) throw cancelledError();
       if (error && error.name === 'AbortError') {
         throw new Error('请求超时，请稍后重试。');
       }
       if (error instanceof TypeError) {
-        throw new Error('无法连接部署 API Worker，请检查网络或稍后重试。');
+        throw new Error('无法连接部署 API，请检查网络或稍后重试。');
       }
       throw error;
     } finally {
       clearTimeout(timer);
+      state.requestController?.signal.removeEventListener('abort', onParentAbort);
     }
   }
 
   function apiPost(path, payload, timeout = 30000) {
     return apiRequest(path, { method: 'POST', body: payload, timeout });
-  }
-
-  function applyTheme(theme, persist) {
-    const next = theme === 'dark' ? 'dark' : 'light';
-    document.documentElement.dataset.theme = next;
-    if (persist) {
-      try {
-        localStorage.setItem('cf-launcher-theme', next);
-      } catch (_) {}
-    }
-    const button = $('themeToggle');
-    if (button) {
-      const target = next === 'dark' ? '浅色' : '深色';
-      button.setAttribute('aria-label', `切换到${target}主题`);
-      button.title = `切换到${target}主题`;
-    }
-  }
-
-  function initTheme() {
-    applyTheme(document.documentElement.dataset.theme || 'light', false);
-    $('themeToggle')?.addEventListener('click', () => {
-      const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-      applyTheme(current === 'dark' ? 'light' : 'dark', true);
-    });
   }
 
   function syncTokenLinks() {
@@ -233,17 +275,19 @@
   }
 
   async function checkApiHealth() {
+    if (!isAlive()) return false;
     const pill = $('apiStatus');
     const text = $('apiStatusText');
     const notice = $('apiNotice');
     const noticeText = $('apiNoticeText');
     if (pill) {
       pill.dataset.state = 'checking';
-      pill.title = '正在检查 API Worker 状态';
+      pill.title = '正在检查部署 API 状态';
     }
-    if (text) text.textContent = '连接 Worker…';
+    if (text) text.textContent = '连接部署 API…';
     try {
       const data = await apiRequest('/api/health', { timeout: 8000 });
+      if (!isAlive()) return false;
       if (!data || data.mode !== 'worker') {
         throw new Error('部署 API 返回了未知状态。');
       }
@@ -256,6 +300,7 @@
       if (notice) notice.hidden = true;
       return true;
     } catch (error) {
+      if (!isAlive() || isCancelled(error)) return false;
       state.apiOnline = false;
       if (pill) {
         pill.dataset.state = 'error';
@@ -265,7 +310,7 @@
       if (notice && noticeText) {
         notice.className = 'notice notice-warn';
         notice.hidden = false;
-        noticeText.textContent = `无法连接部署 API Worker：${error.message} 页面仍可离线生成订阅，但验证 Token 和部署需要 Worker 在线。`;
+        noticeText.textContent = `无法连接部署 API：${error.message} 页面仍可离线生成订阅，但验证 Token 和创建节点需要部署 API 在线。`;
       }
       return false;
     }
@@ -385,12 +430,13 @@
         tag.textContent = '可恢复';
         chip.appendChild(tag);
       }
-      chip.addEventListener('click', () => recoverProject(project.name));
+      listen(chip, 'click', () => recoverProject(project.name));
       chips.appendChild(chip);
     }
   }
 
   async function recoverProject(name) {
+    if (!isAlive()) return;
     if (!state.token || !name) {
       setMessage($('step2Err'), 'msg-err', '当前内存中没有可用 Token，请返回上一步重新验证。');
       return;
@@ -405,16 +451,19 @@
         account_id: state.accountId,
         project_name: name,
       });
+      if (!isAlive()) return;
       showResult(data, { quick: false });
       showToast(`已恢复项目 ${name}`);
     } catch (error) {
+      if (!isAlive() || isCancelled(error)) return;
       setMessage($('step2Err'), 'msg-err', error.message);
     } finally {
-      state.recovering = false;
+      if (isAlive()) state.recovering = false;
     }
   }
 
   function showResult(dep, { quick = false, scroll = true } = {}) {
+    if (!isAlive()) return;
     if (!dep || !dep.subscription) {
       setMessage($('step2Err'), 'msg-err', '部署接口未返回有效的订阅配置。');
       return;
@@ -429,7 +478,7 @@
     $('quickSubNote').hidden = !quick;
     $('step3-title').textContent = quick ? '订阅已生成，立即使用' : '节点已部署，立即使用';
     const kicker = document.querySelector('#step3View .result-card .card-kicker');
-    if (kicker) kicker.textContent = quick ? 'QUICK SUB / 已就绪' : 'STEP 03 / 已就绪';
+    if (kicker) kicker.textContent = quick ? '快捷订阅 · 已就绪' : 'STEP 03 · 已就绪';
 
     setText('resSubUrl', sub.universal_url || '-');
     setText('resHost', sub.host || '-');
@@ -561,13 +610,13 @@
       qrButton.type = 'button';
       qrButton.className = 'btn btn-ghost btn-sm';
       qrButton.textContent = '扫码';
-      qrButton.addEventListener('click', () => openQr(node.label || '节点', node.uri));
+      listen(qrButton, 'click', () => openQr(node.label || '节点', node.uri));
 
       const copyButton = document.createElement('button');
       copyButton.type = 'button';
       copyButton.className = 'btn btn-ghost btn-sm';
       copyButton.textContent = '复制';
-      copyButton.addEventListener('click', () => copyText(node.uri, ` ${node.label || '节点'}`));
+      listen(copyButton, 'click', () => copyText(node.uri, ` ${node.label || '节点'}`));
 
       actions.append(qrButton, copyButton);
       row.append(info, actions);
@@ -577,9 +626,10 @@
   }
 
   function setBackgroundInert(inert) {
-    for (const selector of ['#main', '.topbar', '.page-foot']) {
-      const el = document.querySelector(selector);
-      if (el) el.inert = inert;
+    for (const selector of BACKGROUND_INERT_SELECTORS) {
+      document.querySelectorAll(selector).forEach((el) => {
+        el.inert = inert;
+      });
     }
   }
 
@@ -603,6 +653,7 @@
   }
 
   function openModal(id, focusSelector) {
+    if (!isAlive()) return;
     if (state.activeModal && state.activeModal !== id) {
       closeModal(state.activeModal, { restoreFocus: false });
     }
@@ -660,7 +711,7 @@
       setMessage(
         $('screenerMsg'),
         'msg-info',
-        '部署 API 当前显示离线，可点击「一键自动淘家宽」重试；若仍失败请检查 Worker 是否已部署。',
+        '部署 API 当前显示离线，可点击「一键自动淘家宽」重试；若仍失败请检查 Pages API 是否已部署。',
       );
     } else {
       renderScreenerResults();
@@ -668,10 +719,12 @@
   }
 
   async function runAutoHunt() {
+    if (!isAlive()) return;
     const button = $('btnAutoHunt');
     const message = $('screenerMsg');
     const results = $('screenerResults');
     await withBusy(button, '拉取快照中…', async () => {
+      if (!isAlive()) return;
       setMessage(message, 'msg-info', '正在读取上游定时真探针快照并筛选地区…');
       results.replaceChildren();
       try {
@@ -680,6 +733,7 @@
           { region: state.screenerRegion },
           20000,
         );
+        if (!isAlive()) return;
         state.screenerData = data;
         const region = data.region_label || state.screenerRegion;
         const text = data.updated_at_cst
@@ -688,12 +742,14 @@
         setMessage(message, Number(data.residential_count) > 0 ? 'msg-ok' : 'msg-info', text);
         renderScreenerResults();
       } catch (error) {
+        if (!isAlive() || isCancelled(error)) return;
         setMessage(message, 'msg-err', error.message);
       }
     });
   }
 
   async function applyScreenerProxy(raw) {
+    if (!isAlive()) return;
     const canHotWrite = Boolean(state.deployment && state.deployment.project_name && state.token);
     if (canHotWrite) {
       try {
@@ -704,23 +760,27 @@
           kv_namespace_id: state.deployment.kv_namespace_id || null,
           proxy_ip: raw,
         });
+        if (!isAlive()) return;
         state.deployment.proxy_ip = data.proxy_ip ?? raw;
         $('kvProxyIpInput').value = state.deployment.proxy_ip;
         $('proxyIpInput').value = state.deployment.proxy_ip;
         closeModal('screenerModal');
         showToast(`已将 ${raw} 热写入 KV`);
       } catch (error) {
+        if (!isAlive() || isCancelled(error)) return;
         setMessage($('screenerMsg'), 'msg-err', `写入失败：${error.message}`);
         showToast('写入 KV 失败');
       }
       return;
     }
+    if (!isAlive()) return;
     $('proxyIpInput').value = raw;
     closeModal('screenerModal');
     showToast(`已填入部署 ProxyIP：${raw}`);
   }
 
   function renderScreenerResults() {
+    if (!isAlive()) return;
     const box = $('screenerResults');
     box.replaceChildren();
     if (!state.screenerData) return;
@@ -806,13 +866,13 @@
       copyButton.type = 'button';
       copyButton.className = 'btn btn-ghost btn-sm';
       copyButton.textContent = '复制';
-      copyButton.addEventListener('click', () => copyText(raw, ' ProxyIP'));
+      listen(copyButton, 'click', () => copyText(raw, ' ProxyIP'));
 
       const useButton = document.createElement('button');
       useButton.type = 'button';
       useButton.className = 'btn btn-soft btn-sm';
       useButton.textContent = canHotWrite ? '热写 KV' : '填入部署';
-      useButton.addEventListener('click', () => applyScreenerProxy(raw));
+      listen(useButton, 'click', () => applyScreenerProxy(raw));
       actions.append(copyButton, useButton);
 
       row.append(meta, actions);
@@ -822,6 +882,7 @@
   }
 
   async function probeNode(node) {
+    if (!isAlive()) return { ok: false, error: 'Cancelled' };
     const server = String(node?.server || '').trim();
     const port = Number(node?.port) || 443;
     if (!server) return { ok: false, error: 'EmptyHost' };
@@ -853,7 +914,7 @@
     const runners = Array.from(
       { length: Math.min(NODE_PROBE_CONCURRENCY, nodes.length) },
       async () => {
-        while (index < nodes.length) {
+        while (index < nodes.length && isAlive()) {
           const node = nodes[index++];
           results.set(nodeKey(node), await probeNode(node));
         }
@@ -864,7 +925,7 @@
   }
 
   async function testNodesLocal() {
-    if (!state.deployment || !state.deployment.subscription) return;
+    if (!isAlive() || !state.deployment || !state.deployment.subscription) return;
     const nodes = Array.isArray(state.deployment.subscription.nodes)
       ? state.deployment.subscription.nodes
       : [];
@@ -883,6 +944,7 @@
       );
       const started = performance.now();
       const latencyMap = await probeNodes(nodes);
+      if (!isAlive()) return;
       state.lastLatencyMap = latencyMap;
       const sorted = [...nodes].sort((a, b) => {
         const ra = latencyMap.get(nodeKey(a));
@@ -916,6 +978,7 @@
 
   async function saveFastestToKv() {
     if (
+      !isAlive() ||
       !state.deployment ||
       !state.deployment.project_name ||
       !state.token ||
@@ -940,6 +1003,7 @@
           kv_namespace_id: state.deployment.kv_namespace_id || null,
           endpoints: top16,
         });
+        if (!isAlive()) return;
         if (data.subscription) {
           state.deployment.subscription = data.subscription;
           state.deployment._node_prefix = inferNodePrefix(data.subscription);
@@ -956,13 +1020,14 @@
         );
         showToast('已热写入 KV');
       } catch (error) {
+        if (!isAlive() || isCancelled(error)) return;
         setMessage(message, 'msg-err', error.message);
       }
     });
   }
 
   async function applyCustomEndpoints() {
-    if (!state.deployment || !state.deployment.subscription) return;
+    if (!isAlive() || !state.deployment || !state.deployment.subscription) return;
     const input = $('customEpsInput');
     const text = input.value.trim();
     if (!text) {
@@ -992,6 +1057,7 @@
             endpoints_text: text,
           });
         }
+        if (!isAlive()) return;
         if (data.subscription) {
           state.deployment.subscription = data.subscription;
           state.deployment._node_prefix = inferNodePrefix(data.subscription);
@@ -1014,12 +1080,14 @@
         );
         showToast(hasKv ? '自定义入口已热写入 KV' : '本地自定义入口已刷新');
       } catch (error) {
+        if (!isAlive() || isCancelled(error)) return;
         setMessage($('testMsg'), 'msg-err', error.message);
       }
     });
   }
 
   function clearTokenMemory({ silent = false } = {}) {
+    if (!isAlive()) return;
     const hadToken = Boolean(state.token || $('cfTokenInput').value || $('bindTokenInput').value);
     state.token = '';
     $('cfTokenInput').value = '';
@@ -1049,10 +1117,21 @@
     }
   }
 
-  function resetLauncher() {
+  function resetLauncher({ silent = false } = {}) {
     for (const controller of state.activeProbes) controller.abort();
     state.activeProbes.clear();
     for (const id of MODAL_IDS) closeModal(id, { restoreFocus: false });
+    document.body.classList.remove('modal-open');
+    setBackgroundInert(false);
+    clearTimeout(state.toastTimer);
+    clearTimeout(state.toastHideTimer);
+    state.toastTimer = null;
+    state.toastHideTimer = null;
+    const toast = $('toast');
+    if (toast) {
+      toast.hidden = true;
+      toast.classList.remove('is-show');
+    }
 
     state.token = '';
     state.accounts = [];
@@ -1123,6 +1202,21 @@
     $('btnForgetToken').disabled = false;
     $('btnForgetToken').textContent = '仅清除本页内存中的 Token';
     $('btnDeleteToken').href = TOKEN_DELETE_URL;
+    for (const id of [
+      'btnVerify',
+      'btnDeploy',
+      'btnQuickSubmit',
+      'btnBindDomain',
+      'btnSaveOutboundKv',
+      'btnCheckReady',
+      'btnTestNodes',
+      'btnApplyCustomEps',
+      'btnAutoHunt',
+      'btnRetryApi',
+    ]) {
+      const button = $(id);
+      if (button) button.disabled = false;
+    }
 
     document.querySelectorAll('#regionPills .region-pill').forEach((pill) => {
       pill.classList.toggle('active', pill.getAttribute('data-region') === 'ALL');
@@ -1130,29 +1224,31 @@
 
     syncTokenLinks();
     setStep(1, { scroll: false });
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    $('cfTokenInput').focus({ preventScroll: true });
-    showToast('已重新开始，本页内存中的 Token 已清空');
+    if (!silent) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      $('cfTokenInput').focus({ preventScroll: true });
+      showToast('已重新开始，本页内存中的 Token 已清空');
+    }
   }
 
   function bindEvents() {
-    $('chkIncludeDns')?.addEventListener('change', syncTokenLinks);
-    $('btnRetryApi')?.addEventListener('click', () => {
+    listen($('chkIncludeDns'), 'change', syncTokenLinks);
+    listen($('btnRetryApi'), 'click', () => {
       withBusy($('btnRetryApi'), '检测中…', checkApiHealth);
     });
 
-    $('rail1')?.addEventListener('click', () => setStep(1));
-    $('rail2')?.addEventListener('click', () => {
+    listen($('rail1'), 'click', () => setStep(1));
+    listen($('rail2'), 'click', () => {
       if (state.token) setStep(2);
     });
-    $('rail3')?.addEventListener('click', () => {
+    listen($('rail3'), 'click', () => {
       if (state.deployment) setStep(3);
     });
-    $('btnBack1')?.addEventListener('click', () => setStep(1));
-    $('btnReset')?.addEventListener('click', resetLauncher);
-    $('btnForgetToken')?.addEventListener('click', () => clearTokenMemory());
+    listen($('btnBack1'), 'click', () => setStep(1));
+    listen($('btnReset'), 'click', () => resetLauncher());
+    listen($('btnForgetToken'), 'click', () => clearTokenMemory());
 
-    $('btnToggleEye')?.addEventListener('click', () => {
+    listen($('btnToggleEye'), 'click', () => {
       const input = $('cfTokenInput');
       const show = input.type === 'password';
       input.type = show ? 'text' : 'password';
@@ -1161,7 +1257,7 @@
       $('btnToggleEye').setAttribute('aria-label', show ? '隐藏 Token' : '显示 Token');
     });
 
-    $('cfTokenInput')?.addEventListener('input', () => {
+    listen($('cfTokenInput'), 'input', () => {
       if (state.token && $('cfTokenInput').value.trim() !== state.token) {
         state.token = '';
         $('rail2').disabled = true;
@@ -1171,8 +1267,9 @@
       }
     });
 
-    $('tokenForm')?.addEventListener('submit', async (event) => {
+    listen($('tokenForm'), 'submit', async (event) => {
       event.preventDefault();
+      if (!isAlive()) return;
       hideMessage($('step1Err'));
       const token = $('cfTokenInput').value.trim();
       if (!token) {
@@ -1193,6 +1290,7 @@
       await withBusy($('btnVerify'), '校验中…', async () => {
         try {
           const data = await apiPost('/api/verify-token', { token }, 30000);
+          if (!isAlive()) return;
           const accounts = Array.isArray(data.accounts) ? data.accounts : [];
           if (!accounts.length) {
             throw new Error('未找到可用的 Cloudflare 账户，请检查 Token 权限。');
@@ -1212,13 +1310,14 @@
           setStep(2);
           showToast('Token 验证成功，仅保留在当前页面内存');
         } catch (error) {
+          if (!isAlive() || isCancelled(error)) return;
           setMessage($('step1Err'), 'msg-err', error.message);
         }
       });
     });
 
-    $('accountSelect')?.addEventListener('change', async (event) => {
-      if (!state.token) return;
+    listen($('accountSelect'), 'change', async (event) => {
+      if (!isAlive() || !state.token) return;
       const select = event.currentTarget;
       state.accountId = select.value;
       state.projects = [];
@@ -1231,17 +1330,20 @@
           token: state.token,
           account_id: state.accountId,
         });
+        if (!isAlive()) return;
         state.projects = Array.isArray(data.projects) ? data.projects : [];
         renderProjects();
       } catch (error) {
+        if (!isAlive() || isCancelled(error)) return;
         setMessage($('step2Err'), 'msg-err', `读取项目列表失败：${error.message}`);
       } finally {
-        select.disabled = false;
+        if (isAlive()) select.disabled = false;
       }
     });
 
-    $('deployForm')?.addEventListener('submit', async (event) => {
+    listen($('deployForm'), 'submit', async (event) => {
       event.preventDefault();
+      if (!isAlive()) return;
       hideMessage($('step2Err'));
       if (!state.token || !state.accountId) {
         setMessage($('step1Err'), 'msg-err', 'Token 已失效或已清除，请重新验证。');
@@ -1266,16 +1368,18 @@
       await withBusy($('btnDeploy'), '正在创建 KV 并上传 EdgeTunnel…', async () => {
         try {
           const data = await apiPost('/api/deploy', payload, 60000);
+          if (!isAlive()) return;
           showResult(data, { quick: false });
           showToast('部署成功！请保存订阅并立即删除本次 Token');
         } catch (error) {
+          if (!isAlive() || isCancelled(error)) return;
           setMessage($('step2Err'), 'msg-err', error.message);
         }
       });
     });
 
     document.querySelectorAll('[data-copy]').forEach((button) => {
-      button.addEventListener('click', () => {
+      listen(button, 'click', () => {
         const target = $(button.getAttribute('data-copy'));
         if (!target) return;
         const label = button.getAttribute('data-copy') === 'resSubUrl' ? '订阅链接' : '密码';
@@ -1284,17 +1388,17 @@
     });
 
     document.querySelectorAll('.seg-tab[data-fmt]').forEach((tab) => {
-      tab.addEventListener('click', () => {
+      listen(tab, 'click', () => {
         state.fmt = tab.getAttribute('data-fmt') || 'clash';
         renderFmtPreview();
       });
     });
 
-    $('btnCopyFmt')?.addEventListener('click', () => {
+    listen($('btnCopyFmt'), 'click', () => {
       copyText($('fmtPreview').textContent, '配置内容');
     });
 
-    $('btnDownloadFmt')?.addEventListener('click', () => {
+    listen($('btnDownloadFmt'), 'click', () => {
       if (!state.deployment || !state.deployment.subscription) return;
       const sub = state.deployment.subscription;
       if (state.fmt === 'clash') {
@@ -1306,8 +1410,8 @@
       }
     });
 
-    $('btnCheckReady')?.addEventListener('click', async () => {
-      if (!state.deployment || !state.deployment.subscription) return;
+    listen($('btnCheckReady'), 'click', async () => {
+      if (!isAlive() || !state.deployment || !state.deployment.subscription) return;
       const box = $('readyMsg');
       const host = state.deployment.subscription.host;
       await withBusy($('btnCheckReady'), '检测中…', async () => {
@@ -1323,6 +1427,7 @@
             },
             15000,
           );
+          if (!isAlive()) return;
           if (data.ready) {
             setMessage(
               box,
@@ -1337,14 +1442,15 @@
             );
           }
         } catch (error) {
+          if (!isAlive() || isCancelled(error)) return;
           setMessage(box, 'msg-err', error.message);
         }
       });
     });
 
-    $('btnTestNodes')?.addEventListener('click', testNodesLocal);
-    $('btnSaveFastestKv')?.addEventListener('click', saveFastestToKv);
-    $('btnCopyAllNodes')?.addEventListener('click', () => {
+    listen($('btnTestNodes'), 'click', testNodesLocal);
+    listen($('btnSaveFastestKv'), 'click', saveFastestToKv);
+    listen($('btnCopyAllNodes'), 'click', () => {
       if (!state.deployment || !state.deployment.subscription) return;
       const nodes = Array.isArray(state.deployment.subscription.nodes)
         ? state.deployment.subscription.nodes
@@ -1352,15 +1458,16 @@
       copyText(nodes.map((node) => node.uri).join('\n'), '全部 VLESS 链接');
     });
 
-    $('btnToggleCustomEps')?.addEventListener('click', () => {
+    listen($('btnToggleCustomEps'), 'click', () => {
       const box = $('customEpsBox');
       box.hidden = !box.hidden;
       if (!box.hidden) $('customEpsInput').focus();
     });
-    $('btnApplyCustomEps')?.addEventListener('click', applyCustomEndpoints);
+    listen($('btnApplyCustomEps'), 'click', applyCustomEndpoints);
 
-    $('outboundForm')?.addEventListener('submit', async (event) => {
+    listen($('outboundForm'), 'submit', async (event) => {
       event.preventDefault();
+      if (!isAlive()) return;
       if (!state.deployment || !state.deployment.project_name || !state.token) {
         setMessage(
           $('outboundMsg'),
@@ -1380,6 +1487,7 @@
             proxy_ip: $('kvProxyIpInput').value.trim(),
             outbound_proxy: $('kvOutboundProxyInput').value.trim(),
           });
+          if (!isAlive()) return;
           state.deployment.proxy_ip = data.proxy_ip ?? $('kvProxyIpInput').value.trim();
           state.deployment.outbound_proxy =
             data.outbound_proxy ?? $('kvOutboundProxyInput').value.trim();
@@ -1392,13 +1500,15 @@
           );
           showToast('落地配置已热更新');
         } catch (error) {
+          if (!isAlive() || isCancelled(error)) return;
           setMessage($('outboundMsg'), 'msg-err', error.message);
         }
       });
     });
 
-    $('bindForm')?.addEventListener('submit', async (event) => {
+    listen($('bindForm'), 'submit', async (event) => {
       event.preventDefault();
+      if (!isAlive()) return;
       if (!state.deployment || !state.deployment.project_name) {
         setMessage($('bindMsg'), 'msg-err', '快捷订阅模式无法绑定域名，请先部署节点。');
         return;
@@ -1433,6 +1543,7 @@
             },
             30000,
           );
+          if (!isAlive()) return;
           $('bindTokenInput').value = '';
           if (!data.subscription) throw new Error('绑定成功但未返回新的订阅配置。');
           state.deployment.subscription = data.subscription;
@@ -1450,12 +1561,13 @@
           );
           showToast('自定义域名已绑定');
         } catch (error) {
+          if (!isAlive() || isCancelled(error)) return;
           setMessage($('bindMsg'), 'msg-err', error.message);
         }
       });
     });
 
-    $('chkTokenDeleted')?.addEventListener('change', (event) => {
+    listen($('chkTokenDeleted'), 'change', (event) => {
       const card = $('tokenReminder');
       const checked = event.currentTarget.checked;
       card.classList.toggle('is-confirmed', checked);
@@ -1465,11 +1577,11 @@
       }
     });
 
-    $('btnOpenQuickSub')?.addEventListener('click', openQuickModal);
-    $('btnOpenQuickSubHero')?.addEventListener('click', openQuickModal);
-    $('btnCloseQuick')?.addEventListener('click', () => closeModal('quickModal'));
-    $('quickForm')?.addEventListener('submit', async (event) => {
+    listen($('btnOpenQuickSub'), 'click', openQuickModal);
+    listen($('btnCloseQuick'), 'click', () => closeModal('quickModal'));
+    listen($('quickForm'), 'submit', async (event) => {
       event.preventDefault();
+      if (!isAlive()) return;
       hideMessage($('quickErr'));
       const host = $('qsHost').value.trim();
       const uuid = $('qsUuid').value.trim();
@@ -1489,6 +1601,7 @@
             },
             20000,
           );
+          if (!isAlive()) return;
           if (!data.subscription) throw new Error('未返回订阅配置。');
           clearTokenMemory({ silent: true });
           closeModal('quickModal', { restoreFocus: false });
@@ -1503,21 +1616,22 @@
           );
           showToast('订阅与二维码已生成');
         } catch (error) {
+          if (!isAlive() || isCancelled(error)) return;
           setMessage($('quickErr'), 'msg-err', error.message);
         }
       });
     });
 
-    $('btnOpenScreener')?.addEventListener('click', openScreenerModal);
-    $('btnOpenScreenerFromStep2')?.addEventListener('click', openScreenerModal);
-    $('btnOpenScreenerFromStep3')?.addEventListener('click', openScreenerModal);
-    $('btnCloseScreener')?.addEventListener('click', () => closeModal('screenerModal'));
-    $('btnAutoHunt')?.addEventListener('click', runAutoHunt);
-    $('chkOnlyRes')?.addEventListener('change', renderScreenerResults);
-    $('chkOnlyValid')?.addEventListener('change', renderScreenerResults);
+    listen($('btnOpenScreener'), 'click', openScreenerModal);
+    listen($('btnOpenScreenerFromStep2'), 'click', openScreenerModal);
+    listen($('btnOpenScreenerFromStep3'), 'click', openScreenerModal);
+    listen($('btnCloseScreener'), 'click', () => closeModal('screenerModal'));
+    listen($('btnAutoHunt'), 'click', runAutoHunt);
+    listen($('chkOnlyRes'), 'change', renderScreenerResults);
+    listen($('chkOnlyValid'), 'change', renderScreenerResults);
 
     document.querySelectorAll('#regionPills .region-pill').forEach((pill) => {
-      pill.addEventListener('click', () => {
+      listen(pill, 'click', () => {
         state.screenerRegion = pill.getAttribute('data-region') || 'ALL';
         document.querySelectorAll('#regionPills .region-pill').forEach((item) => {
           item.classList.toggle('active', item === pill);
@@ -1527,18 +1641,18 @@
       });
     });
 
-    $('btnCloseQr')?.addEventListener('click', () => closeModal('qrModal'));
-    $('btnCopyQr')?.addEventListener('click', () => copyText(state.qrText, '节点链接'));
+    listen($('btnCloseQr'), 'click', () => closeModal('qrModal'));
+    listen($('btnCopyQr'), 'click', () => copyText(state.qrText, '节点链接'));
 
     for (const id of MODAL_IDS) {
       const modal = $(id);
       if (!modal) continue;
-      modal.addEventListener('click', (event) => {
+      listen(modal, 'click', (event) => {
         if (event.target === modal) closeModal(id);
       });
-      modal.addEventListener('keydown', (event) => trapFocus(event, modal));
+      listen(modal, 'keydown', (event) => trapFocus(event, modal));
     }
-    document.addEventListener('keydown', (event) => {
+    listen(document, 'keydown', (event) => {
       if (event.key === 'Escape' && state.activeModal) {
         event.preventDefault();
         closeModal();
@@ -1546,17 +1660,80 @@
     });
   }
 
-  function init() {
-    initTheme();
-    syncTokenLinks();
+  function teardown() {
+    if (!state.mounted && state.disposed) return;
+    state.disposed = true;
+    state.mounted = false;
+    for (const id of MODAL_IDS) {
+      const modal = $(id);
+      if (modal) modal.hidden = true;
+    }
+    state.activeModal = null;
+    state.lastFocus = null;
+    document.body.classList.remove('modal-open');
+    setBackgroundInert(false);
+    clearTimeout(state.toastTimer);
+    clearTimeout(state.toastHideTimer);
+    state.toastTimer = null;
+    state.toastHideTimer = null;
+    for (const [button, snapshot] of state.busyButtons) {
+      if (button && button.isConnected) {
+        button.disabled = snapshot.wasDisabled;
+        button.innerHTML = snapshot.originalHtml;
+      }
+    }
+    state.busyButtons.clear();
+    for (const controller of state.activeProbes) controller.abort();
+    state.activeProbes.clear();
+    if (state.requestController) state.requestController.abort();
+    if (state.instanceController) state.instanceController.abort();
+    state.requestController = null;
+    state.instanceController = null;
+    state.token = '';
+    state.accounts = [];
+    state.accountId = '';
+    state.hasDnsPermission = false;
+    state.zones = [];
+    state.projects = [];
+    state.deployment = null;
+    state.fmt = 'clash';
+    state.qrText = '';
+    state.lastTestedSorted = [];
+    state.lastLatencyMap = null;
+    state.screenerData = null;
+    state.screenerRegion = 'ALL';
+    state.recovering = false;
+    state.apiOnline = false;
+    state.step = 1;
+  }
+
+  function mount() {
+    if (!document.getElementById('cf-launcher')) return;
+    if (state.mounted && !state.disposed) return;
+    if (!state.disposed) teardown();
+    state.instanceController = new AbortController();
+    state.requestController = new AbortController();
+    state.disposed = false;
+    state.mounted = true;
     bindEvents();
-    setStep(1, { scroll: false });
+    resetLauncher({ silent: true });
     checkApiHealth();
   }
 
+  function boot() {
+    if (document.getElementById('cf-launcher')) mount();
+  }
+
+  document.addEventListener('pjax:send', teardown);
+  document.addEventListener('pjax:complete', boot);
+  window.addEventListener('pagehide', teardown);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) boot();
+  });
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
   } else {
-    init();
+    boot();
   }
 })();
