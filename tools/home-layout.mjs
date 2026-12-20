@@ -2,6 +2,7 @@
 // Augment its TodayCard with a second real project; do not replace it with another theme.
 import fs from 'node:fs';
 import {load} from 'cheerio';
+import {emptyState} from './empty-state.mjs';
 const file='public/index.html', $=load(fs.readFileSync(file,'utf8'));
 const hero=$('#home_top'), home=$('#blog-container').addClass('dear-home');
 const panel=hero.find('.topGroup'), cover=panel.find('#todayCard');
@@ -17,7 +18,7 @@ if(!hasArticles){
  const feed=$('#recent-posts');
  // Hexo still emits the default category bar and pager with zero posts.
  feed.find('#categoryBar,#pagination').remove();
- feed.prepend('<section class="site-home-empty" aria-labelledby="site-home-empty-title"><div class="site-home-empty-copy"><h2 id="site-home-empty-title">暂无文章</h2><p>可以先看看项目，或者逛逛朋友圈。</p></div><div class="site-home-empty-actions"><a href="/projects/">查看项目</a><a href="/fcircle/">逛朋友圈</a></div></section>');
+ feed.prepend(emptyState('暂无文章','articles','可以先看看项目，或者逛逛朋友圈。','<a href="/projects/">查看项目</a><a href="/fcircle/">逛朋友圈</a>','site-home-empty'));
 }
 
 const rail=$('<div id="topPostGroup" role="region" aria-label="推荐文章" tabindex="-1"></div>');

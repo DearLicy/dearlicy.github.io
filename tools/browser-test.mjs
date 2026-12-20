@@ -25,9 +25,11 @@ try{
    assert.equal(await page.locator('#recent-posts #categoryBar,#recent-posts #pagination').count(),0);
    const panel=await page.locator('#recent-posts').evaluate(e=>{
      const parent=e.getBoundingClientRect(),card=e.querySelector('.site-home-empty').getBoundingClientRect();
-     return {left:card.left-parent.left,width:parent.width-card.width};
+     const shell=e.querySelector('.site-home-empty'),css=getComputedStyle(shell);
+     return {left:card.left-parent.left,width:parent.width-card.width, border:css.borderTopWidth, background:css.backgroundColor, aligned:css.textAlign, icon:shell.querySelector('svg').getBoundingClientRect().width};
    });
-   assert(Math.abs(panel.left)<2&&Math.abs(panel.width)<2,name+' empty panel spans the complete post column');
+   assert(Math.abs(panel.left)<2&&Math.abs(panel.width)<2,name+' empty state spans the complete post column');
+   assert.equal(panel.border,'0px');assert.equal(panel.background,'rgba(0, 0, 0, 0)');assert.equal(panel.aligned,'center');assert(panel.icon>=50);
   }
   if(name==='desktop'){
    const checkSocial=()=>page.locator('#aside-content .card-info-social-icons').evaluate(e=>{
@@ -66,8 +68,15 @@ try{
   await result.waitFor({timeout:12000});await result.click();await page.waitForURL(new RegExp('/projects/dramora/(?:index\\.html)?$'));
   assert(await page.getByRole('link',{name:'正式发布记录'}).isVisible());
   await page.goto(origin+'/link/');assert(await page.getByRole('link',{name:'申请友情链接 →'}).isVisible());
-  await page.goto(origin+'/fcircle/');assert(await page.getByRole('heading',{name:'朋友圈',exact:true}).isVisible());
+  await page.goto(origin+'/fcircle/');assert(await page.getByRole('heading',{name:'最新文章订阅',exact:true}).isVisible());
   assert(await page.locator('#friend-circle-latest').isVisible());
+  assert(await page.getByRole('heading',{name:'🎣 钓鱼'}).isVisible());
+  await page.goto(origin+'/about/');
+  assert(await page.getByRole('heading',{name:'GitHub 足迹'}).isVisible());
+  assert.equal(await page.locator('.about-hero img').getAttribute('src'),'/art/avatar.jpg');
+  assert((await page.locator('#about-profile-name').innerText()).trim());
+  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
+  assert.equal(overflow,false,name+' About has no horizontal overflow');
   await page.goto(origin+'/tags/');if(empty)assert((await page.locator('.site-collection-empty').innerText()).includes('暂无标签'));
   await page.goto(origin+'/comments/');
   const wrap=page.locator('#giscus-wrap');await wrap.scrollIntoViewIfNeeded();

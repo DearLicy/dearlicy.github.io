@@ -9,7 +9,7 @@
       "项目": "/projects/ || anzhiyu-icon-box-archive",
       "站点短记": "/essay/ || anzhiyu-icon-lightbulb"
     },
-    "友联": {
+    "友链": {
       "友人帐": "/link/ || anzhiyu-icon-link",
       "朋友圈": "/fcircle/ || anzhiyu-icon-rss",
       "留言板": "/comments/ || anzhiyu-icon-message"
@@ -265,7 +265,7 @@
           ]
         },
         {
-          "title": "友联",
+          "title": "友链",
           "links": [
             {
               "title": "友人帐",

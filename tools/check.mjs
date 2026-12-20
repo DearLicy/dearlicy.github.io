@@ -1,3 +1,4 @@
+import {parseFriendFeed} from './friend-feeds.mjs';
 import {mode,origin,stock,worker,themes,previewKey,legacyNoticeInSearch} from './comment-provider.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
 const root='public',site='https://dearlicy.github.io';const routes=['','about/','privacy/','comments/','projects/','projects/dramora/','projects/jmora/','tags/','archives/','categories/','link/','fcircle/','essay/','404.html','atom.xml','sitemap.xml','search.xml','assets/comment-shell.css','assets/profile-card.css','assets/friend-circle.css','art/akucb.png','art/dramora-app.png','art/jmora-app.png','assets/giscus-anzhiyu-light.css','assets/giscus-anzhiyu-dark.css','robots.txt','.nojekyll'];
@@ -62,3 +63,9 @@ if(!postFiles.length){
 }
 for(const route of ['album/','album/covers/','toolbox/'])assert(!exists(route),'retired route '+route);
 console.log('Verified',pages.length,'HTML pages, all mapped internal href/src, taxonomy, feed, sitemap and search.');
+const sampleMeta={site:'https://friend.example',name:'Friend'};
+const rss='<rss><channel><item><title>Hello</title><link>https://friend.example/post/</link><pubDate>Sat, 19 Dec 2026 09:00:00 GMT</pubDate></item><item><title>Outside</title><link>https://other.example/</link><pubDate>Sat, 19 Dec 2026 09:00:00 GMT</pubDate></item></channel></rss>';
+assert.equal(parseFriendFeed(rss,sampleMeta).length,1);
+const atom='<feed><entry><title>World</title><link rel="alternate" href="/new/" /><updated>2026-12-20T00:00:00Z</updated></entry></feed>';
+assert.equal(parseFriendFeed(atom,sampleMeta)[0].url,'https://friend.example/new/');
+assert.deepEqual(parseFriendFeed('<!DOCTYPE feed>'+atom,sampleMeta),[]);

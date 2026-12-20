@@ -1,5 +1,8 @@
 // Upstream remains unmodified. Only apply documented integration fixes to generated output.
 import fs from 'node:fs';import path from 'node:path';import {load} from 'cheerio';
+import {emptyState} from './empty-state.mjs';
+import {loadFriendPosts} from './friend-feeds.mjs';
+import {renderAbout,renderCircle} from './personal-pages.mjs';
 import {refreshGithubProfile} from './refresh-github-profile.mjs';
 import {configureComments,configureCommentSearch} from './comment-provider.mjs';
 const out='public',dest=(p)=>path.join(out,p),copy=(src,p)=>{fs.mkdirSync(path.dirname(dest(p)),{recursive:true});fs.copyFileSync(src,dest(p));};
@@ -33,7 +36,8 @@ for(const category of ['技术教程','项目推荐','AI相关']){
  template('meta[property="og:url"]').attr('content',url);
  template('meta[property="og:title"]').attr('content',category+' | 李初一');
  template('#page h1').first().text(category);
- template('#tag-page-tags').empty().append(template('<p>').addClass('site-collection-empty').text('此分类暂无文章。'));
+ template('#page').addClass('site-empty-page');
+ template('#tag-page-tags').empty().append(emptyState('此分类暂无文章','articles','','<a href="/">回到首页</a>','site-collection-empty'));
  fs.mkdirSync(path.dirname(dest(rel)),{recursive:true});fs.writeFileSync(dest(rel),template.html());
 }
 if(!sample&&!fs.existsSync(dest('atom.xml'))){
@@ -46,6 +50,7 @@ const freshGithub=process.env.GITHUB_ACTIONS==='true'?await refreshGithubProfile
 const profile=freshGithub?.login==='DearLicy'?freshGithub:pinnedGithub;
 const profileName=typeof profile.name==='string'&&profile.name.trim()?profile.name.trim().slice(0,64):'DearLicy';
 const profileBio=typeof profile.bio==='string'?profile.bio.trim().slice(0,180):'';
+const friendPosts=await loadFriendPosts();
 const recentCard=sample?load(fs.readFileSync(sample,'utf8'))('.card-recent-post').first().toString():'';
 for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.html'))){let html=fs.readFileSync(dest(file),'utf8');const $=load(html,{decodeEntities:false});
   $('meta[name=viewport]').attr('content','width=device-width, initial-scale=1');
@@ -63,7 +68,9 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
   // GitHub bio is plain text, not trusted HTML. Keep one description instead of a second site slogan.
   const profileCard=$('.card-info');
   // Keep this in the head even when PJAX starts on a page without an author card.
-  $('head').append('<link rel="stylesheet" href="/assets/profile-card.css">');
+  $('head').append('<link rel="stylesheet" href="/assets/profile-card.css"><link rel="stylesheet" href="/assets/empty-state.css"><link rel="stylesheet" href="/assets/about-profile.css"><link rel="stylesheet" href="/assets/friend-circle.css"><script defer src="/assets/friend-circle.js"></script>');
+  if(file==='about/index.html')renderAbout($,{...profile,name:profileName,bio:profileBio});
+  if(file==='fcircle/index.html')renderCircle($,friendPosts);
   profileCard.find('.author-info__description').remove();
   profileCard.find('.author-info__name').text(profileName);
   profileCard.find('.author-info__desc').text(profileBio);
@@ -90,7 +97,8 @@ for(const file of fs.readdirSync(out,{recursive:true}).filter(x=>x.endsWith('.ht
    const notice={'archives/index.html':'暂无已发布文章。','tags/index.html':'暂无标签。','categories/index.html':'暂无分类。'}[file];
    if(notice){
      const box=$('#article-container,#tag-page-tags').first();
-     (box.length?box.empty():$('#page')).append($('<p>').addClass('site-collection-empty').text(notice));
+     $('#page').addClass('site-empty-page');
+     (box.length?box.empty():$('#page')).append(emptyState(notice.replace(/。$/,''),file==='tags/index.html'?'tags':'articles','','<a href="/projects/">看看项目</a>','site-collection-empty'));
    }
    $('#randomPost_button,#nav [title*="随机"],#rightMenu a[onclick*="toRandomPost"]').remove();
   }
